@@ -3,49 +3,30 @@
 
 <head>
   <meta charset="UTF-8" />
-  <title>dent-hesapla</title>
+  <title>Lokal anestezi · dent-hesap</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="description" content="diş hekimleri için ilaç hesaplama araçları" />
-  <link rel="stylesheet" type="text/css" href="style.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16x16.png">
-  <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="./assets/apple-touch-icon.png">
-  <script src="./partials.js" defer></script>
+  <meta name="description" content="Diş hekimleri için ilaç hesaplama araçları" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23ffcf3f' stroke='%23141414' stroke-width='2'/%3E%3Ctext x='12' y='16.5' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='12' letter-spacing='-.6' fill='%23141414'%3Eeb%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/ortak/tasarim.css" />
+  <script src="/ortak/tema.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <script src="./hesaplayıcı.js"></script>
 </head>
 
 <body>
-  <div class="app-shell">
-    <div id="navbar-include"></div>
-    <main class="app-main">
-
-  <div class="hesapla">
-    <div class="hesapla-text">
-      <h2>lokal anestezi hesaplayıcı</h2>
-      <h3>Dental lokal anestezi hesaplayıcısı, hastanın kilosuna göre
-        lidokain, artikain, mepivakain ve bupivakain dozunu belirlemenize yardımcı olur.</h5>
-        <div class="disclaimer">
-          <span class="disclaimer-icon"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i></span>
-          <p>YASAL UYARI: dent-hesapla burada yer alan bilgilerin doğru ve güncel olmasını sağlamak için özen gösterse de,
-          bu konuda hiçbir garanti verilmemektedir. dent-hesapla bu ilaçların kullanımından kaynaklanan hatalardan,
-          eksikliklerden veya sonuçlardan sorumlu değildir. bu araç tıbbi tavsiye sağlamaz.
-          yalnızca bilgilendirme amaçlıdır. profesyonel tıbbi tavsiye, teşhis veya tedavinin yerini almaz.
-          sağlanan herhangi bir bilgiye güvenmenin riski yalnızca size aittir.
-          <br><small class="kaynak">Kaynak: <a href="https://www.aapd.org/research/oral-health-policies--recommendations/" target="_blank" rel="noopener">American Academy of Pediatric Dentistry</a>, Use of Local Anesthesia for Pediatric Dental Patients, The Reference Manual of Pediatric Dentistry, 2025.</small></p>
-        </div>
-    </div>
-    <div class="hesapla-hesaplayıcı">
-      <script type="text/javascript" src="./hesaplayıcı.js"></script>
-      <label for="idAgeNum">hastanın yaşını girin (yıl):</label>
-      <input type='number' id='idAgeNum' value='Yaş' min="0" max="100" step="0.1" />
+  <script src="./partials.js"></script>
+  <main>
+    <h1>Lokal anestezi hesaplayıcı</h1>
+    <p class="aciklama">Hastanın kilosuna göre lidokain, artikain, mepivakain ve bupivakain için en yüksek dozu belirler.</p>
+    <div class="iki">
+      <div class="panel form">
+            <label for="idAgeNum">Yaş (yıl)</label>
+      <input type='number' id='idAgeNum' min="0" max="100" step="0.1" />
       <br>
-      <label for="idWeightNum">Hastanın kilosunu girin (kg):</label>
-      <input type='number' id='idWeightNum' value='Ağırlık(kg)' min="0" max="9999" />
+      <label for="idWeightNum">Ağırlık (kg)</label>
+      <input type='number' id='idWeightNum' min="0" max="9999" />
       <br>
-      <label for="localAnesthesia">Lokal anesteziyi seçin:</label>
+      <label for="localAnesthesia">Lokal anestezik</label>
       <select id="localAnesthesia" name="localAnesthesiaList" form="LocalAnesthesiaForm">
         <option value="Lidokain %2 (+epinefrin)">Lidokain %2 (+epinefrin)</option>
         <option value="Artikain %4 (+epinefrin)">Artikain %4 (+epinefrin)</option>
@@ -54,9 +35,9 @@
       </select>
       <br>
       <p>
-        <input type='button' onclick='doAnesCalc()' value='Hesapla'/>
+        <input type="button" class="dugme" onclick="doAnesCalc()" value="Hesapla" />
       </p>
-      <div id="results" style="display: none;">
+      <div id="results" aria-live="polite" style="display: none;">
         <span id="anesResultText">
         <b id='textPtWeight'></b><b>kg</b> bir hasta için maksimum <b id='textPtLocal'></b> dozu:
         <br>
@@ -64,13 +45,13 @@
         </span>
         <p id='textMath'></p>
       </div>
+      </div>
+      <aside class="panel uyari">
+        <p><b>Yasal uyarı.</b> dent-hesap burada yer alan bilgilerin doğru ve güncel olmasını sağlamak için özen gösterse de, bu konuda hiçbir garanti verilmemektedir. dent-hesap bu ilaçların kullanımından kaynaklanan hatalardan, eksikliklerden veya sonuçlardan sorumlu değildir. Bu araç tıbbi tavsiye sağlamaz. Yalnızca bilgilendirme amaçlıdır. Profesyonel tıbbi tavsiye, teşhis veya tedavinin yerini almaz. Sağlanan herhangi bir bilgiye güvenmenin riski yalnızca size aittir.</p>
+        <p class="kaynak">Kaynak: <a href="https://www.aapd.org/research/oral-health-policies--recommendations/" target="_blank" rel="noopener">American Academy of Pediatric Dentistry</a>, Use of Local Anesthesia for Pediatric Dental Patients, The Reference Manual of Pediatric Dentistry, 2025.</p>
+      </aside>
     </div>
-  </div>
-
-  <div id="footer-include"></div>
-
-    </main>
-  </div>
+  </main>
 </body>
 
 </html>

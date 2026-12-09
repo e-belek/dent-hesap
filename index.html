@@ -3,59 +3,32 @@
 
 <head>
   <meta charset="UTF-8" />
-  <title>dent-hesapla</title>
+  <title>dent-hesap · ilaç dozu hesaplayıcıları</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="description" content="diş hekimleri için ilaç hesaplama araçları" />
-  <link rel="stylesheet" type="text/css" href="style.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16x16.png">
-  <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="./assets/apple-touch-icon.png">
-  <script src="./partials.js" defer></script>
+  <meta name="description" content="Diş hekimleri için ilaç hesaplama araçları" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23ffcf3f' stroke='%23141414' stroke-width='2'/%3E%3Ctext x='12' y='16.5' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='12' letter-spacing='-.6' fill='%23141414'%3Eeb%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/ortak/tasarim.css" />
+  <script src="/ortak/tema.js"></script>
+  <link rel="stylesheet" href="style.css" />
 </head>
 
-<body>
-  <div class="app-shell">
-    <div id="navbar-include"></div>
-    <main class="app-main">
-
-  <div class="hero">
-    <h1>dent-hesapla</h1>
-    <p>diş hekimleri için ilaç hesaplama araçları</p>
-  </div>
-
-  <div class="tool-grid-section">
-    <div class="tool-grid">
-      <a class="tool-card" href="./antibiyotik.html">
-        <h3>Antibiyotik</h3>
-        <p>Yaş ve kiloya göre sistemik antibiyotik dozu hesaplar</p>
-      </a>
-      <a class="tool-card" href="./profilaksi.html">
-        <h3>Profilaksi</h3>
-        <p>Risk altındaki hastalar için endokardit profilaksi rejimi önerir</p>
-      </a>
-      <a class="tool-card" href="./anestezi.html">
-        <h3>Lokal Anestezi</h3>
-        <p>Kiloya göre maksimum lokal anestezik dozunu hesaplar</p>
-      </a>
-      <a class="tool-card" href="./florur.html">
-        <h3>Florür Takviyesi</h3>
-        <p>Yaşa ve içme suyu florür oranına göre takviye dozunu belirler</p>
-      </a>
-      <a class="tool-card" href="./akesici.html">
-        <h3>Ağrı Kesici</h3>
-        <p>Yaş ve kiloya göre analjezik dozu hesaplar</p>
-      </a>
-    </div>
-  </div>
-
-  <div id="footer-include"></div>
-
-    </main>
-  </div>
+<body class="vitrin">
+  <script src="./partials.js"></script>
+  <main>
+    <h1><mark>İlaç dozu</mark> hesaplayıcıları</h1>
+    <p class="aciklama">Diş hekimleri için ilaç hesaplama araçları</p>
+    <nav class="araclar" aria-label="Hesaplayıcılar">
+      <a class="arac" href="./antibiyotik.html"><h2>Antibiyotik</h2><p>Yaş ve kiloya göre sistemik antibiyotik dozu hesaplar</p></a>
+      <a class="arac" href="./profilaksi.html"><h2>Profilaksi</h2><p>Risk altındaki hastalar için endokardit profilaksi rejimi önerir</p></a>
+      <a class="arac" href="./anestezi.html"><h2>Lokal anestezi</h2><p>Kiloya göre en yüksek lokal anestezik dozunu hesaplar</p></a>
+      <a class="arac" href="./florur.html"><h2>Florür takviyesi</h2><p>Yaşa ve içme suyu florür oranına göre takviye dozunu belirler</p></a>
+      <a class="arac" href="./akesici.html"><h2>Ağrı kesici</h2><p>Yaş ve kiloya göre analjezik dozu hesaplar</p></a>
+    </nav>
+    <aside class="panel uyari">
+      <p><b>Yasal uyarı.</b> İlaç bilgileri sürekli değişmektedir ve sıklıkla yoruma tabidir. Sunulan bilgilerin doğruluğunu sağlamak için özen gösterilmiş olsa da, dent-hesap bilgilerin güncelliğinden, hatalardan, eksikliklerden veya bu ilaçların kullanımından kaynaklanan sonuçlardan sorumlu değildir. İlaç tedavisine ilişkin kararlar, klinisyenin bağımsız yargısına, değişen ilaç bilgilerine ve gelişen sağlık uygulamalarına dayanmalıdır.</p>
+      <p class="kaynak">Güncel kılavuzlar için: <a href="https://www.aapd.org/research/oral-health-policies--recommendations/" target="_blank" rel="noopener">AAPD Oral Health Policies &amp; Recommendations</a>.</p>
+    </aside>
+  </main>
 </body>
 
 </html>
