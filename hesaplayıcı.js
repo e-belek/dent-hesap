@@ -4,10 +4,109 @@ const AAPD_LINK = `<a href="${AAPD_URL}" target="_blank" rel="noopener">AAPD kı
 // ponytail: every calculator on this site fills the same two elements
 // (#textResults, #textMath) and reveals the same #results box, so that
 // three-line dance is centralized here instead of repeated in every branch.
-function showResult(resultHtml, mathHtml) {
+function showResult(resultHtml, mathHtml, rxHtml) {
     document.getElementById('results').style.display = 'block';
     document.getElementById('textResults').innerHTML = resultHtml;
     document.getElementById('textMath').innerHTML = mathHtml;
+    setRx(rxHtml);
+}
+
+// ---- Reçete: hesaplanan dozu Türkiye'de ruhsatlı forma çevirir (markasız).
+// Kaynak: TİTCK Ruhsatlı Beşeri Tıbbi Ürünler Listesi, 04.12.2026, ruhsatı askıda olmayan ürünler.
+// Liste değişince yalnız bu tablo güncellenir. sivi: [5 mL'deki mg, etiket]; kati: [mg, etiket].
+const RX_TARIH = '04.12.2026';
+const FORMLAR = {
+    'Amoksisilin': { sivi: [[125, '125 mg/5 mL süspansiyon'], [250, '250 mg/5 mL süspansiyon']],
+        kati: [[250, '250 mg kapsül'], [500, '500 mg kapsül/tablet'], [1000, '1 g tablet']] },
+    // 12 saatte bir (7:1) formlar; mg = amoksisilin kısmı. 600/42,9 (ES) farklı doz içindir, alınmadı.
+    'Ko-Amoksilav': { sivi: [[200, '200 mg/28,5 mg/5 mL süspansiyon'], [400, '400 mg/57 mg/5 mL süspansiyon']],
+        kati: [[500, '500 mg/125 mg film tablet'], [875, '875 mg/125 mg film tablet']] },
+    'Azitromisin': { sivi: [[200, '200 mg/5 mL süspansiyon']], kati: [[250, '250 mg film tablet'], [500, '500 mg film tablet']] },
+    'Sefaleksin': { sivi: [[125, '125 mg/5 mL süspansiyon'], [250, '250 mg/5 mL süspansiyon']],
+        kati: [[500, '500 mg film tablet'], [1000, '1 g film tablet']] },
+    'Klaritromisin': { sivi: [[125, '125 mg/5 mL süspansiyon'], [250, '250 mg/5 mL süspansiyon']],
+        kati: [[250, '250 mg film tablet'], [500, '500 mg film tablet']] },
+    'Klindamisin': { sivi: [[75, '75 mg/5 mL süspansiyon']], kati: [[150, '150 mg kapsül']] },
+    'Doksisiklin': { sivi: [], kati: [[100, '100 mg kapsül']] },
+    'Metronidazol': { sivi: [[125, '125 mg/5 mL süspansiyon']], kati: [[250, '250 mg film tablet'], [500, '500 mg film tablet']] },
+    // ponytail: IU-mg dönüşümü yaklaşık (KÜB: 400.000 IU ≈ 250 mg, 1.000.000 IU ≈ 600 mg); tuz farkı göz ardı edildi.
+    'Fenoksimetilpenisilin': { sivi: [[187.5, '300.000 IU/5 mL şurup'], [250, '400.000 IU/5 mL süspansiyon'], [450, '750.000 IU/5 mL süspansiyon']],
+        kati: [[600, '1.000.000 IU film tablet'], [720, '1.200.000 IU film tablet']] },
+    'Parasetamol': { sivi: [[120, '120 mg/5 mL şurup/süspansiyon'], [250, '250 mg/5 mL süspansiyon']], kati: [[500, '500 mg tablet']] },
+    'İbuprofen': { sivi: [[100, '100 mg/5 mL süspansiyon'], [200, '200 mg/5 mL süspansiyon']],
+        kati: [[200, '200 mg tablet'], [400, '400 mg tablet'], [600, '600 mg tablet']] },
+    // Türkiye'de sıvı form yok. 275/550 mg naproksen sodyum = 250/500 mg naproksen.
+    'Naproksen': { sivi: [], kati: [[250, '250 mg tablet (veya 275 mg naproksen sodyum)'], [500, '500 mg tablet (veya 550 mg naproksen sodyum)']] }
+};
+// Dental lokal anestezikler: [bir ampul/kartuştaki mg, etiket]. Aynı liste; hacimler ürünlerin KÜB'ünden.
+const ANES_FORMLAR = {
+    'Lidokain %2 (+epinefrin)': [[40, '2 mL ampul (40 mg)'], [41.6, '1,8 mL karpül (41,6 mg)']],
+    'Artikain %4 (+epinefrin)': [[80, '2 mL ampul (80 mg)'], [68, '1,7 mL kartuş (68 mg)']],
+    'Mepivakain %3 (epinefrinsiz)': [[54, '1,8 mL kartuş (54 mg)']],
+    'Bupivakain %0.5 (+epinefrin)': []   // epinefrinli dental form ruhsatlı değil
+};
+const RX_SIVI_MAX = 30;   // mL; tek dozda bundan fazlası önerilmez
+const RX_KATI_MAX = 5;    // adet
+const RX_KATI_YAS = 6;    // bu yaşın altında tablet/kapsül önerilmez
+const RX_SIVI_YAS = 12;   // bu yaştan itibaren uygun tablet/kapsül varsa sıvı form gösterilmez
+
+function trSayi(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
+
+// [lo, hi] mg aralığına düşen ölçülebilir hacim: önce tam ölçek (5 mL), sonra 2,5 / 1 / 0,5 mL.
+// Önce aralığın orta yarısında aranır (alt ya da üst uca yapışmasın), bulunamazsa tüm aralıkta.
+function rxHacim(lo, hi, mg5) {
+    var c = mg5 / 5, w = (hi - lo) / 4;
+    for (var kenar of [w, 0]) for (var g of [5, 2.5, 1, 0.5]) {
+        var a = Math.ceil((lo + kenar) / c / g - 1e-9) * g, b = Math.floor((hi - kenar) / c / g + 1e-9) * g;
+        if (a > 0 && a <= b) {
+            var v = Math.min(b, Math.max(a, Math.round((lo + hi) / 2 / c / g) * g));
+            return v <= RX_SIVI_MAX ? v : null;
+        }
+    }
+    return null;
+}
+
+function rxAdet(lo, hi, mg) {
+    for (var n = 1; n <= RX_KATI_MAX; n++) if (n * mg >= lo - 1e-9 && n * mg <= hi + 1e-9) return n;
+    return null;
+}
+
+// Bir rejim için uygun formlar. Tek değerli dozda (lo == hi) yuvarlama payı ±%10, üst sınır (cap) aşılmaz.
+function rxSecenek(ilac, lo, hi, cap, yas) {
+    if (lo === hi) { hi = Math.min(lo * 1.1, cap || Infinity); lo = lo * 0.9; }
+    var f = FORMLAR[ilac], out = [];
+    f.sivi.forEach(function (x) {
+        var v = rxHacim(lo, hi, x[0]);
+        if (v) out.push({ etiket: x[1], miktar: trSayi(v) + ' mL', mg: v * x[0] / 5, lo: lo, hi: hi });
+    });
+    if (!(yas < RX_KATI_YAS)) f.kati.forEach(function (x) {
+        var n = rxAdet(lo, hi, x[0]);
+        if (n) out.push({ etiket: x[1], miktar: n + ' adet', mg: n * x[0], lo: lo, hi: hi });
+    });
+    var kati = out.filter(function (o) { return o.miktar.endsWith('adet'); });
+    return yas >= RX_SIVI_YAS && kati.length ? kati : out;
+}
+
+// rejimler: [lo mg, hi mg, sıklık metni, üst sınır mg (isteğe bağlı)]
+function rx(ilac, rejimler, yas) {
+    var f = FORMLAR[ilac];
+    return rejimler.map(function (r) {
+        var sec = rxSecenek(ilac, r[0], r[1], r[3], yas);
+        if (!sec.length) return `<li><b>${ilac}</b>, ${r[2]}: bu doza uyan ruhsatlı form yok. Formlar: ${f.sivi.concat(f.kati).map(function (x) { return x[1]; }).join('; ')}.</li>`;
+        return sec.map(function (o) {
+            return `<li><b>${ilac} ${o.etiket}</b>: ${r[2]} <b>${o.miktar}</b> (${trSayi(o.mg)} mg)</li>`;
+        }).join('');
+    }).join('');
+}
+
+function setRx(html, baslik) {
+    var el = document.getElementById('textRx');
+    if (!el) {
+        el = document.createElement('div'); el.id = 'textRx';
+        document.getElementById('results').appendChild(el);
+    }
+    el.innerHTML = html ? `<h3>${baslik || "Reçete (Türkiye'deki formlarla)"}</h3><ul>${html}</ul>
+        <p class="kaynak">Formlar: <a href="https://www.titck.gov.tr/dinamikmodul/85" target="_blank" rel="noopener">TİTCK ruhsatlı ürün listesi</a>, ${RX_TARIH}. Ruhsatlı form eczanede bulunmayabilir. Yazmadan önce ürünün kısa ürün bilgisine bakınız.</p>` : '';
 }
 
 // mg/kg dose rounded up to a whole mg, capped at a max (single-dose or daily ceiling).
@@ -49,13 +148,15 @@ function doAntibioticCalc() {
                     <br>/ 3 doz, tek doz maksimum 500mg = 8 saatte bir ${divMinDoseEight}-${divMaxDoseEight}mg
                     <br>VEYA
                     <br>${ptWeight}kg * 25-45mg/kg/gün (>3 ay ve <40kg çocuklar için) = Günlük ${Math.ceil(dailyMinTwelve)}-${Math.ceil(dailyMaxTwelve)}mg
-                    <br>/ 2 doz, tek doz maksimum 875mg = 12 saatte bir ${divMinDoseTwelve}-${divMaxDoseTwelve}mg`);
+                    <br>/ 2 doz, tek doz maksimum 875mg = 12 saatte bir ${divMinDoseTwelve}-${divMaxDoseTwelve}mg`,
+                rx('Amoksisilin', [[divMinDoseEight, divMaxDoseEight, '8 saatte bir'], [divMinDoseTwelve, divMaxDoseTwelve, '12 saatte bir']], ptAgeNum));
         } else if (ptWeight >= 40 || ptAgeNum >= 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br> 8 saatte bir <b>250-500mg</b>
                 <br> VEYA <br>
                 12 saatte bir <b>500-875mg</b>`,
-                'Hesaplama: <br> Yetişkin dozu kullanılmıştır');
+                'Hesaplama: <br> Yetişkin dozu kullanılmıştır',
+                rx('Amoksisilin', [[250, 500, '8 saatte bir'], [500, 875, '12 saatte bir']], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -74,11 +175,13 @@ function doAntibioticCalc() {
                 (klavulonik asit sebebiyle süspansiyon veya çiğneme tableti önerilir).`,
                 `Hesaplama:
                     <br>${ptWeight}kg * 25-45mg/kg/gün (>3 ay ve <40kg çocuklar için) = Günlük ${minDoseTwelve}-${maxDoseTwelve}mg
-                    <br>${minDoseTwelve}-${maxDoseTwelve}mg/gün / 2 = 12 saatte bir ${divMinDoseTwelve}-${divMaxDoseTwelve}mg`);
+                    <br>${minDoseTwelve}-${maxDoseTwelve}mg/gün / 2 = 12 saatte bir ${divMinDoseTwelve}-${divMaxDoseTwelve}mg`,
+                rx('Ko-Amoksilav', [[divMinDoseTwelve, divMaxDoseTwelve, '12 saatte bir']], ptAgeNum));
         } else if (ptWeight > 40 || ptAgeNum >= 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında <b>${ptWeight}</b>, kg bir hasta için, <b>${antibioticMed}</b> kullanımı:
                 <br> 12 saatte bir <b>500-875mg</b> (tablet önerilir).`,
-                "Hesaplama: <br> Yetişkin dozu kullanılmıştır");
+                "Hesaplama: <br> Yetişkin dozu kullanılmıştır",
+                rx('Ko-Amoksilav', [[500, 875, '12 saatte bir']], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -95,13 +198,15 @@ function doAntibioticCalc() {
                 1.gün tek doz <b>${minDoseOne}-${maxDoseOne}mg</b>, (maksimum 500mg/gün), <br>takibinde tedavinin kalanı için (2-5 gün) boyunca günlük tek doz <b>${minDoseTwo}-${maxDoseTwo}mg</b>`,
                 `Hesaplama:
                     <br>1. gün için: ${ptWeight}kg * 10-12mg/kg/doz (tek doz, çocuk/adolesanlar için) = ${minDoseOne}-${maxDoseOne}mg
-                    <br>2-5. gün için: ${ptWeight}kg * 5-6mg/kg/gün (günde tek doz, çocuk/adolesanlar için) = ${minDoseTwo}-${maxDoseTwo}mg`);
+                    <br>2-5. gün için: ${ptWeight}kg * 5-6mg/kg/gün (günde tek doz, çocuk/adolesanlar için) = ${minDoseTwo}-${maxDoseTwo}mg`,
+                rx('Azitromisin', [[minDoseOne, maxDoseOne, '1. gün günde tek doz'], [minDoseTwo, maxDoseTwo, '2-5. gün günde tek doz']], ptAgeNum));
         } else if (ptAgeNum >= 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br>
                 1.gün tek doz <b>500mg</b>
                 <br> takibinde tedavinin kalanı için (2-5 gün) boyunca günlük tek doz <b>250mg</b>`,
-                "Hesaplama: <br>Yetişkin dozu kullanılmıştır");
+                "Hesaplama: <br>Yetişkin dozu kullanılmıştır",
+                rx('Azitromisin', [[500, 500, '1. gün günde tek doz', 500], [250, 250, '2-5. gün günde tek doz', 250]], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -119,11 +224,14 @@ function doAntibioticCalc() {
                     Ciddi enfeksiyonlar için, 4-3 doza bölerek 6-8 saatte bir <b>${minDoseTwo}-${maxDoseTwo}mg/gün</b> (maksimum 4g/gün).`,
                 `Hesaplama:
                     <br>Yaş <18 ise hafif-orta enfeksiyonlarda: ${ptWeight}kg * 25-50mg/kg/gün = ${minDoseOne}-${maxDoseOne}mg/gün
-                    <br>Yaş <18 ise ciddi enfeksiyonlarda: ${ptWeight}kg * 75-100mg/kg/gün (>6 ay ve <16 yaş için) = ${minDoseTwo}-${maxDoseTwo}mg/gün`);
+                    <br>Yaş <18 ise ciddi enfeksiyonlarda: ${ptWeight}kg * 75-100mg/kg/gün (>6 ay ve <16 yaş için) = ${minDoseTwo}-${maxDoseTwo}mg/gün`,
+                rx('Sefaleksin', [[minDoseOne / 4, maxDoseOne / 4, 'hafif-orta enfeksiyonda 6 saatte bir'], [minDoseOne / 2, maxDoseOne / 2, 'hafif-orta enfeksiyonda 12 saatte bir'],
+                    [minDoseTwo / 4, maxDoseTwo / 4, 'ciddi enfeksiyonda 6 saatte bir'], [minDoseTwo / 3, maxDoseTwo / 3, 'ciddi enfeksiyonda 8 saatte bir']], ptAgeNum));
         } else if (ptAgeNum >= 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br> 6 saatte bir <b>250-1000mg</b>  (maksimum 4g/gün).`,
-                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`);
+                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`,
+                rx('Sefaleksin', [[250, 1000, '6 saatte bir']], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -138,11 +246,13 @@ function doAntibioticCalc() {
                 <b>${doseDay}mg/gün</b> dozlara bölünerek (<b>${doseSingle}mg/doz</b>) 12 saatte bir (maksimum 500mg/doz).`,
                 `Hesaplama:
                     <br>${ptWeight}kg * 15mg/kg/gün = ${doseDay}mg/gün
-                    <br>${doseDay}mg/gün / 2 = 12 saatte bir ${doseSingle}mg`);
+                    <br>${doseDay}mg/gün / 2 = 12 saatte bir ${doseSingle}mg`,
+                rx('Klaritromisin', [[doseSingle, doseSingle, '12 saatte bir', 500]], ptAgeNum));
         } else if (ptAgeNum >= 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br> 12 saatte bir <b>500mg</b>`,
-                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`);
+                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`,
+                rx('Klaritromisin', [[500, 500, '12 saatte bir', 500]], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -156,16 +266,18 @@ function doAntibioticCalc() {
             var divMaxDose = capped(maxDose / 3, 450);
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br>
-                8 saatte bir <b>${divMinDose}-${divMaxDose}mg/doz</b> (maksimum tek doz 450mg); MRSA şüphesinde 30-40mg/kg/gün'e çıkılabilir.
+                8 saatte bir <b>${divMinDose}-${divMaxDose}mg/doz</b> (maksimum tek doz 450mg); MRSA şüphesinde 30-40mg/kg/gün'e çıkılabilir (maksimum tek doz 450mg).
                 ${clindaNote}`,
                 `Hesaplama:
                     <br>${ptWeight}kg * 20-30mg/kg/gün (<18 yaş için) = ${Math.ceil(minDose)}-${Math.ceil(maxDose)}mg/gün
-                    <br>/ 3 doz, tek doz maksimum 450mg = 8 saatte bir ${divMinDose}-${divMaxDose}mg`);
+                    <br>/ 3 doz, tek doz maksimum 450mg = 8 saatte bir ${divMinDose}-${divMaxDose}mg`,
+                rx('Klindamisin', [[divMinDose, divMaxDose, '8 saatte bir']], ptAgeNum));
         } else if (ptAgeNum >= 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br> 6-8 saatte bir <b>300-450mg</b> (maksimum günlük doz 1800mg).
                 ${clindaNote}`,
-                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`);
+                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`,
+                rx('Klindamisin', [[300, 450, '6-8 saatte bir']], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -177,11 +289,13 @@ function doAntibioticCalc() {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br> 12 saatte bir <b>${eachDose}mg/doz</b> (maksimum tek doz 100mg).`,
                 `Hesaplama:
-                    <br>${ptWeight}kg * 2.2mg/kg/doz = ${eachDose}mg/doz`);
+                    <br>${ptWeight}kg * 2.2mg/kg/doz = ${eachDose}mg/doz`,
+                rx('Doksisiklin', [[eachDose, eachDose, '12 saatte bir', 100]], ptAgeNum));
         } else if (ptAgeNum >= 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br> <b>100-200mg/gün</b> günlük tek doz veya 2'ye bölünerek 12 saatte bir <b>100-200mg/gün</b>`,
-                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`);
+                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`,
+                rx('Doksisiklin', [[100, 100, 'günde 1-2 kez', 100]], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -192,18 +306,20 @@ function doAntibioticCalc() {
             var doseSingle = capped(ptWeight * 10, 250);
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı:
-                    <br>Genel anaerobik enfeksiyonlar için çocuk/adolesanlarda AAPD'nin ayrı bir doz önerisi yoktur.
+                    <br>Hastalığa özgü doz yoktur; çocuklarda genel doz 30mg/kg/gün, 8 saatte bir <b>${doseSingle}mg/doz</b> (maksimum tek doz 250mg; maksimum günlük doz 2250mg).
                     <br>Penisiline alerjik çocuk/adolesanlarda, nekrotizan gingivitis dahil periodontal hastalık tedavisinde:
                     <br>&nbsp;&nbsp;&nbsp;&nbsp; 7 gün boyunca 8 saatte bir <b>${doseSingle}mg/doz</b> (maksimum tek doz 250mg)`,
                 `Hesaplama:
-                    <br>${ptWeight}kg * 10mg/kg/doz (maksimum tek doz 250mg) = 8 saatte bir ${doseSingle}mg`);
+                    <br>${ptWeight}kg * 10mg/kg/doz (maksimum tek doz 250mg) = 8 saatte bir ${doseSingle}mg`,
+                rx('Metronidazol', [[doseSingle, doseSingle, '7 gün, 8 saatte bir', 250]], ptAgeNum));
         } else if (ptAgeNum >= 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı:
                     <br>Anaerobik enfeksiyonlar için: penisilin (veya alerjikse 2./3. kuşak sefalosporin) ile birlikte 8 saatte bir <b>500mg</b>
                     <br>Penisiline alerjik yetişkinlerde, nekrotizan gingivitis dahil periodontal hastalık tedavisinde:
-                    <br>&nbsp;&nbsp;&nbsp;&nbsp; 7 gün boyunca 8 saatte bir <b>250-500mg</b>`,
-                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`);
+                    <br>&nbsp;&nbsp;&nbsp;&nbsp; 7 gün boyunca 8 saatte bir <b>250-500mg</b> (maksimum günlük doz 2250mg)`,
+                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`,
+                rx('Metronidazol', [[500, 500, 'anaerobik enfeksiyonda 8 saatte bir', 500], [250, 500, 'periodontal tedavide 7 gün, 8 saatte bir']], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -220,12 +336,14 @@ function doAntibioticCalc() {
                 Toplamda <b>${minDose}-${maxDose}mg/gün</b> olacak şekilde 6 saatte bir <b>${divMinDose}-${divMaxDose}mg/doz</b> (maksimum günlük doz 2000mg).`,
                 `Hesaplama:
                     <br>${ptWeight}kg * 25-50mg/kg/gün (çocuk/adolesanlar için) = ${minDose}-${maxDose}mg/gün
-                    <br>${minDose}-${maxDose}mg/gün / 4 = 6 saatte bir  ${divMinDose}-${divMaxDose}mg`);
+                    <br>${minDose}-${maxDose}mg/gün / 4 = 6 saatte bir  ${divMinDose}-${divMaxDose}mg`,
+                rx('Fenoksimetilpenisilin', [[divMinDose, divMaxDose, '6 saatte bir']], ptAgeNum));
         } else if (ptAgeNum > 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}</b> kg bir hasta için
                 <b>${antibioticMed}</b> kullanımı: <br>
                 6-8 saatte bir <b>250-500mg</b>`,
-                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`);
+                `Hesaplama: <br>Yetişkin dozu kullanılmıştır`,
+                rx('Fenoksimetilpenisilin', [[250, 500, '6-8 saatte bir']], ptAgeNum));
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -257,16 +375,20 @@ function doProphCalc() {
     function calcAdult() {
         if (ptOral === 'Yes' && ptAllergy === 'No') {
             showResult("Verilen bilgilere dayanarak önerilen antibiyotik profilaksi rejimi: <br> Dental işlemlerden 30-60 dk önce <b>Amoksisilin (2g oral)</b>",
-                "Hesaplama: Yetişkin dozu kullanılmıştır");
+                "Hesaplama: Yetişkin dozu kullanılmıştır",
+                rx('Amoksisilin', [[2000, 2000, 'işlemden 30-60 dk önce tek doz', 2000]]));
         } else if (ptOral === 'No' && ptAllergy === 'No') {
             showResult("Verilen bilgilere dayanarak önerilen antibiyotik profilaksi rejimi: <br> Dental işlemlerden 30-60 dk önce <b>Ampisilin (2g IM/IV), Sefazolin (1g IM/IV), veya Seftriakson (1g IM/IV)</b>",
-                "Hesaplama: Yetişkin dozu kullanılmıştır");
+                "Hesaplama: Yetişkin dozu kullanılmıştır",
+                '<li>Parenteral formlar: ampisilin 250 mg, 500 mg, 1 g flakon; sefazolin 250 mg, 500 mg, 1 g flakon; seftriakson 500 mg, 1 g flakon. Sulandırma hacmi ürüne göre değişir.</li>');
         } else if (ptOral === 'Yes' && ptAllergy === 'Yes') {
             showResult("Verilen bilgilere dayanarak önerilen antibiyotik profilaksi rejimi: <br> Dental işlemlerden 30-60 dk önce <b>Sefaleksin (2g oral), Azitromisin (500mg oral), Klaritromisin (500mg oral), veya Doksisiklin (100mg oral)</b>",
-                "Hesaplama: Yetişkin dozu kullanılmıştır");
+                "Hesaplama: Yetişkin dozu kullanılmıştır",
+                rx('Sefaleksin', [[2000, 2000, 'işlemden 30-60 dk önce tek doz', 2000]]) + rx('Azitromisin', [[500, 500, 'işlemden 30-60 dk önce tek doz', 500]]) + rx('Klaritromisin', [[500, 500, 'işlemden 30-60 dk önce tek doz', 500]]) + rx('Doksisiklin', [[100, 100, 'işlemden 30-60 dk önce tek doz', 100]]));
         } else if (ptOral === 'No' && ptAllergy === 'Yes') {
             showResult("Verilen bilgilere dayanarak önerilen antibiyotik profilaksi rejimi: <br> Dental işlemlerden 30-60 dk önce <b>Sefazolin (1g IM/IV) veya Seftriakson (1g IM/IV)</b>",
-                "Hesaplama: Yetişkin dozu kullanılmıştır");
+                "Hesaplama: Yetişkin dozu kullanılmıştır",
+                '<li>Parenteral formlar: sefazolin 250 mg, 500 mg, 1 g flakon; seftriakson 500 mg, 1 g flakon. Sulandırma hacmi ürüne göre değişir.</li>');
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -277,7 +399,8 @@ function doProphCalc() {
             var ptDoseText = capped(ptWeight * 50, 2000);
             showResult(`Verilen bilgilere dayanarak önerilen antibiyotik profilaksi rejimi: <br> Dental işlemlerden 30-60 dk önce <b>Amoksisilin (${ptDoseText}mg oral)</b>`,
                 `Hesaplama:
-                <br>${ptWeight}kg * 50mg/kg = ${ptDoseText}mg (yetişkin dozuna kadar, 2g)`);
+                <br>${ptWeight}kg * 50mg/kg = ${ptDoseText}mg (yetişkin dozuna kadar, 2g)`,
+                rx('Amoksisilin', [[ptDoseText, ptDoseText, 'işlemden 30-60 dk önce tek doz', 2000]]));
         } else if (ptOral === 'No' && ptAllergy === 'No') {
             var ptDoseAmpText = capped(ptWeight * 50, 2000);
             var ptDoseCefText = capped(ptWeight * 50, 1000);
@@ -288,7 +411,8 @@ function doProphCalc() {
                 <br>${ptWeight}kg * 50mg/kg = ${ptDoseAmpText}mg (yetişkin dozuna kadar, 2g)
                 <br>
                 <br>Sefazolin ve Seftriakson için,
-                <br>${ptWeight}kg * 50mg/kg = ${ptDoseCefText}mg (yetişkin dozuna kadar, 1g)`);
+                <br>${ptWeight}kg * 50mg/kg = ${ptDoseCefText}mg (yetişkin dozuna kadar, 1g)`,
+                '<li>Parenteral formlar: ampisilin 250 mg, 500 mg, 1 g flakon; sefazolin 250 mg, 500 mg, 1 g flakon; seftriakson 500 mg, 1 g flakon. Sulandırma hacmi ürüne göre değişir.</li>');
         } else if (ptOral === 'Yes' && ptAllergy === 'Yes') {
             var ptDoseCepText = capped(ptWeight * 50, 2000);
             var ptDoseAziText = capped(ptWeight * 15, 500);
@@ -303,12 +427,14 @@ function doProphCalc() {
                 <br>${ptWeight}kg * 15mg/kg = ${ptDoseAziText}mg (yetişkin dozuna kadar, 500mg)
                 <br>
                 <br>Doksisiklin için,
-                <br>${ptWeight}kg * 2.2mg/kg = ${ptDoseDoxText}mg (yetişkin dozuna kadar, 100mg)`);
+                <br>${ptWeight}kg * 2.2mg/kg = ${ptDoseDoxText}mg (yetişkin dozuna kadar, 100mg)`,
+                rx('Sefaleksin', [[ptDoseCepText, ptDoseCepText, 'işlemden 30-60 dk önce tek doz', 2000]]) + rx('Azitromisin', [[ptDoseAziText, ptDoseAziText, 'işlemden 30-60 dk önce tek doz', 500]]) + rx('Klaritromisin', [[ptDoseAziText, ptDoseAziText, 'işlemden 30-60 dk önce tek doz', 500]]) + rx('Doksisiklin', [[ptDoseDoxText, ptDoseDoxText, 'işlemden 30-60 dk önce tek doz', 100]]));
         } else if (ptOral === 'No' && ptAllergy === 'Yes') {
             var ptDoseText = capped(ptWeight * 50, 1000);
             showResult(`Verilen bilgilere dayanarak önerilen antibiyotik profilaksi rejimi: <br> Dental işlemlerden 30-60 dk önce <b>Sefazolin (${ptDoseText}mg IM/IV) veya Seftriakson (${ptDoseText}mg IM/IV)</b>`,
                 `Hesaplama:
-                <br>${ptWeight}kg * 50mg/kg = ${ptDoseText}mg (yetişkin dozuna kadar, 1g)`);
+                <br>${ptWeight}kg * 50mg/kg = ${ptDoseText}mg (yetişkin dozuna kadar, 1g)`,
+                '<li>Parenteral formlar: sefazolin 250 mg, 500 mg, 1 g flakon; seftriakson 500 mg, 1 g flakon. Sulandırma hacmi ürüne göre değişir.</li>');
         } else {
             showResult("Bilgi yok.", "");
         }
@@ -338,6 +464,8 @@ function doFlorCalc() {
     document.getElementById('textResults').innerHTML =
         `Hastanın yaşına ve içme suyundaki florür oranına dayanarak, günlük önerilen florür takviyesi:
     <br><b>${fluorideNum}mg</b>.`;
+    // 0,25 mg tablet = 0,25 mg florür (0,553 mg sodyum florür)
+    setRx(+fluorideNum ? `<li><b>Sodyum florür 0,25 mg tablet</b>: günde <b>${fluorideNum / 0.25} adet</b> (${trSayi(+fluorideNum)} mg florür)</li>` : '');
 }
 
 function doAnesCalc() {
@@ -345,6 +473,7 @@ function doAnesCalc() {
     if (isBlank('idAgeNum') || isBlank('idWeightNum')) {
         document.getElementById('anesResultText').style.display = 'none';
         document.getElementById('textMath').innerHTML = '<b class="uyari-metin">lütfen yaş ve kilo bilgilerini giriniz.</b>';
+        setRx('');
         return;
     }
     document.getElementById('anesResultText').style.display = '';
@@ -353,16 +482,16 @@ function doAnesCalc() {
     document.getElementById('textPtWeight').innerHTML = ptWeight;
     var ptLocal = document.getElementById('localAnesthesia').value;
     document.getElementById('textPtLocal').innerHTML = ptLocal;
-    var maxDose, mgPerCarp, warning = "";
+    var maxDose, warning = "";
     switch (ptLocal) {
-        case 'Lidokain %2 (+epinefrin)': maxDose = 4.4; mgPerCarp = 34; break;
+        case 'Lidokain %2 (+epinefrin)': maxDose = 4.4; break;
         case 'Artikain %4 (+epinefrin)':
-            maxDose = 7; mgPerCarp = 68;
+            maxDose = 7;
             if (ptAgeNum > 0 && ptAgeNum < 4) warning += "UYARI: Artikain 4 yaşından küçük hastalarda önerilmemektedir. ";
             break;
-        case 'Mepivakain %3 (epinefrinsiz)': maxDose = 4.4; mgPerCarp = 51; break;
+        case 'Mepivakain %3 (epinefrinsiz)': maxDose = 4.4; break;
         case 'Bupivakain %0.5 (+epinefrin)':
-            maxDose = 1.3; mgPerCarp = 8.5;
+            maxDose = 1.3;
             if (ptAgeNum > 0 && ptAgeNum < 12) warning += "UYARI: Bupivakain 12 yaşından küçük hastalarda önerilmemektedir. ";
             break;
     }
@@ -371,14 +500,17 @@ function doAnesCalc() {
         warning += "6 aydan küçük bebeklerde doz %30 azaltılmıştır. ";
     }
     var numMaxMg = Math.floor(ptWeight * maxDose * 10) / 10;
-    var numCarpules = Math.floor(numMaxMg / mgPerCarp * 10) / 10;
     document.getElementById('textPtMaxDose').innerHTML = numMaxMg;
-    document.getElementById('textPtMaxCarpules').innerHTML = numCarpules;
     var mathText = "Hesaplama: " +
         "<br>" + ptWeight + "kg * " + maxDose + "mg/kg = " + numMaxMg + "mg (maksimum doz)" +
-        "<br>" + numMaxMg + "mg / " + mgPerCarp + "mg (1.7ml'lik ampul) = " + numCarpules + " ampul (maksimum ampul)" +
         (warning ? `<br><b class="uyari-metin">${warning}(${AAPD_LINK})</b>` : "");
     document.getElementById('textMath').innerHTML = mathText;
+    // Türkiye'deki formlarla en fazla adet (aşağı yuvarlanır)
+    var formlar = ANES_FORMLAR[ptLocal];
+    setRx(formlar.length ? formlar.map(function (f) {
+        return `<li><b>${ptLocal}, ${f[1]}</b>: en fazla <b>${trSayi(Math.floor(numMaxMg / f[0] * 10) / 10)} adet</b></li>`;
+    }).join('') : `<li><b>${ptLocal}</b>: Türkiye'de epinefrinli dental ampul/kartuş formu ruhsatlı değil. Ruhsatlı form: epinefrinsiz %0,5 flakon (5 mg/mL); en fazla <b>${trSayi(Math.floor(numMaxMg / 5 * 10) / 10)} mL</b>.</li>`,
+        "Türkiye'deki formlarla");
 }
 
 function doPainCalc() {
@@ -394,37 +526,51 @@ function doPainCalc() {
         if (ptAgeNum < 12) {
             var minDose = Math.floor(ptWeight * 10);
             var maxDose = Math.floor(ptWeight * 15);
-            var maxDaily = Math.floor(Math.min(ptWeight * 75, 4000));
+            var maxDaily = Math.floor(Math.min(ptWeight * 75, 1625));
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
-            <br><b>4-6 saatte bir ${minDose}-${maxDose}mg/doz</b> (maksimum günlük doz ${maxDaily}mg; 4000mg/24sa'i geçmemelidir).`,
+            <br><b>4-6 saatte bir ${minDose}-${maxDose}mg/doz</b> (maksimum günlük doz ${maxDaily}mg; 1625mg/gün'ü geçmemelidir; 24 saatte en fazla 5 doz).
+            <br>Günlük doz hesaplanırken parasetamol içeren tüm ilaçlar birlikte düşünülmelidir.`,
                 "Hesaplama:" +
                 "<br>" + ptWeight + "kg * 10-15mg/kg/doz (<12 yaş için) = 4-6 saatte bir " + minDose + "-" + maxDose + "mg/doz" +
-                "<br>" + ptWeight + "kg * 75mg/kg/gün = " + maxDaily + "mg/gün (maksimum, 4000mg'ı geçmemeli)");
+                "<br>" + ptWeight + "kg * 75mg/kg/gün = " + maxDaily + "mg/gün (maksimum, 1625mg'ı geçmemeli)",
+                rx('Parasetamol', [[minDose, maxDose, '4-6 saatte bir']], ptAgeNum));
         } else if (ptAgeNum >= 12) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
-            <br><b>4-6 saatte bir 325-650mg YADA gerektikçe günde 3-4 defa 1,000mg</b> (maksimum 4g/24sa).`,
-                "Hesaplama: Yaşa bağlı hesaplanmıştır (>=12).");
+            <br><b>4-6 saatte bir 325-650mg YADA gerektikçe günde 3-4 defa 1,000mg</b> (maksimum 3250mg/gün).
+            <br>Günlük doz hesaplanırken parasetamol içeren tüm ilaçlar birlikte düşünülmelidir.`,
+                "Hesaplama: Yaşa bağlı hesaplanmıştır (>=12).",
+                rx('Parasetamol', [[325, 650, '4-6 saatte bir'], [1000, 1000, 'gerektikçe günde 3-4 kez', 1000]], ptAgeNum));
         }
     }
 
     function calcIbu() {
-        if (ptAgeNum < 12) {
+        // AAPD 2026: günlük üst sınır 40 mg/kg ya da 2400 mg. Tek doz, yetişkin tek dozunu (800 mg) geçmez
+        // (belgedeki genel kural: çocuk dozu yetişkin dozunu aşmamalı).
+        var ibuMaxDaily = Math.floor(Math.min(ptWeight * 40, 2400));
+        if (ptAgeNum < 0.5) {
+            showResult(`<b>${painMed}</b> için 6 aydan küçük bebeklerde doz önerisi yoktur.`, "");
+        } else if (ptAgeNum < 12) {
             var minDose = Math.floor(ptWeight * 4);
-            var maxDose = Math.floor(Math.min(ptWeight * 10, 600));
+            var maxDose = Math.floor(Math.min(ptWeight * 10, 800));
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
-            <br><b>6-8 saatte bir gerektikçe ${minDose}-${maxDose}mg/doz</b> (maksimum tek doz 600mg).`,
+            <br><b>6-8 saatte bir gerektikçe ${minDose}-${maxDose}mg/doz</b> (maksimum günlük doz ${ibuMaxDaily}mg).`,
                 "Hesaplama: " +
-                "<br>" + ptWeight + "kg * 4-10mg/kg/doz (<12 yaş için, maksimum tek doz 600mg) = 6-8 saatte bir " + minDose + "-" + maxDose + "mg/doz");
+                "<br>" + ptWeight + "kg * 4-10mg/kg/doz (6 ay-12 yaş için) = 6-8 saatte bir " + minDose + "-" + maxDose + "mg/doz" +
+                "<br>" + ptWeight + "kg * 40mg/kg/gün = " + ibuMaxDaily + "mg/gün (maksimum, 2400mg'ı geçmemeli)",
+                rx('İbuprofen', [[minDose, maxDose, 'gerektikçe 6-8 saatte bir']], ptAgeNum));
         } else if (ptAgeNum < 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
-            <br><b>4-6 saatte bir gerektikçe 200-400mg</b> (maksimum günlük doz 3200mg).`,
-                "Hesaplama: Yaşa bağlı hesaplanmıştır (>=12).");
+            <br><b>4-6 saatte bir gerektikçe 200-400mg</b> (maksimum günlük doz ${ibuMaxDaily}mg).`,
+                "Hesaplama: Yaşa bağlı hesaplanmıştır (>=12)." +
+                "<br>" + ptWeight + "kg * 40mg/kg/gün = " + ibuMaxDaily + "mg/gün (maksimum, 2400mg'ı geçmemeli)",
+                rx('İbuprofen', [[200, 400, 'gerektikçe 4-6 saatte bir']], ptAgeNum));
         } else {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
             <br><b>4-6 saatte bir gerektikçe 200-400mg</b> (maksimum günlük doz 3200mg)
             <br>VEYA
             <br><b>6-8 saatte bir gerektikçe 600-800mg</b> (maksimum günlük doz 3200mg).`,
-                "Hesaplama: Yaşa bağlı hesaplanmıştır (>=18).");
+                "Hesaplama: Yaşa bağlı hesaplanmıştır (>=18).",
+                rx('İbuprofen', [[200, 400, 'gerektikçe 4-6 saatte bir'], [600, 800, 'gerektikçe 6-8 saatte bir']], ptAgeNum));
         }
     }
 
@@ -433,13 +579,15 @@ function doPainCalc() {
             var minDose = Math.floor(ptWeight * 5);
             var maxDose = Math.floor(ptWeight * 7);
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
-            <br><b>8-12 saatte bir gerektikçe ${minDose}-${maxDose}mg/doz</b> (maksimum günlük doz 1,000mg).`,
+            <br><b>8-12 saatte bir gerektikçe ${minDose}-${maxDose}mg/doz</b> (reçetesiz kullanımda maksimum 600mg/gün; hekim önerisiyle maksimum 1,000mg/gün).`,
                 "Hesaplama: " +
-                "<br>" + ptWeight + "kg * 5-7mg/kg/doz (<18 yaş için, maksimum günlük doz 1000mg) = 8-12 saatte bir " + minDose + "-" + maxDose);
+                "<br>" + ptWeight + "kg * 5-7mg/kg/doz (<18 yaş için, maksimum günlük doz hekim önerisiyle 1000mg) = 8-12 saatte bir " + minDose + "-" + maxDose,
+                rx('Naproksen', [[minDose, maxDose, 'gerektikçe 8-12 saatte bir']], ptAgeNum));
         } else {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
             <br><b>Başlangıç dozu olarak 500mg, daha sonra 12 saatte bir 250-500mg VEYA 6-8 saatte bir 250mg</b> (maksimum 1. gün 1,250mg/gün, sonrasında 1,000mg/gün).`,
-                "Hesaplama: Yaşa bağlı hesaplanmıştır (>=18).");
+                "Hesaplama: Yaşa bağlı hesaplanmıştır (>=18).",
+                rx('Naproksen', [[500, 500, 'başlangıç dozu', 500], [250, 500, 'sonra 12 saatte bir']], ptAgeNum));
         }
     }
 

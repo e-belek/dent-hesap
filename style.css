@@ -16,6 +16,10 @@ h1 { font-size: clamp(28px, 5vw, 36px); }
 #results b { font-weight: 800; }
 #textMath { font: 500 var(--k2)/1.7 var(--f-mono); color: var(--soluk); }
 .uyari-metin { color: var(--hata); }
+#textRx h3 { margin: 16px 0 6px; font-size: var(--k3); font-weight: 800; }
+#textRx ul { margin: 0 0 8px; padding-left: 18px; }
+#textRx li { margin: 0 0 4px; }
+#textRx .kaynak { font-size: var(--k1); color: var(--soluk); }
 .uyari p { margin: 0 0 8px; }
 .kaynak { font-size: var(--k2); color: var(--soluk); }
 
