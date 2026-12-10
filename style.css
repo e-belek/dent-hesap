@@ -33,3 +33,10 @@ h1 { font-size: clamp(28px, 5vw, 36px); }
 .arac p { margin: 6px 0 0; font-size: 14px; }
 
 @media (max-width: 720px) { .iki { grid-template-columns: 1fr; } main { padding: 24px 16px 32px; } }
+/* telefonda hesaplayici baglantilari kaydirmali tek satir degil: seridin altinda ayri satir, hepsi gorunur */
+@media (max-width: 720px) {
+  .serit { flex-wrap: wrap; height: auto; padding: 8px 16px; row-gap: 6px; }
+  .serit .site { margin-right: auto; }
+  .serit nav { order: 1; flex: none; width: 100%; flex-wrap: wrap; overflow: visible; }
+  .serit nav a { font-size: 14px; padding: 6px 9px; border: 2px solid var(--cizgi); }
+}
