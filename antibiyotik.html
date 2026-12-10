@@ -20,14 +20,9 @@
     <p class="aciklama">Amoksisilin, ko-amoksilav, azitromisin, sefaleksin, klaritromisin, klindamisin, doksisiklin, metronidazol ve fenoksimetilpenisilin dozunu yaşa ve kiloya göre hesaplar. Profilaksi için <a href="./profilaksi.html">profilaksi hesaplayıcısını</a> kullanın.</p>
     <div class="iki">
       <div class="panel form">
-            <label for="idAgeNum">Yaş (yıl)</label>
-      <input type="number" id="idAgeNum" min="0" max="100" />
-      <br>
-      <label for="idWeightNum">Ağırlık (kg)</label>
-      <input type="number" id="idWeightNum" min="0" max="100" />
-      <br>
-      <label for="idAntibioticMed">Antibiyotik</label>
-      <select id="idAntibioticMed" name="antibioticList" form="antibioticForm">
+      <label id="ilacEtiket">Antibiyotik</label>
+      <div class="secim" id="ilacSecim" role="group" aria-labelledby="ilacEtiket"></div>
+      <select id="idAntibioticMed" hidden name="antibioticList" form="antibioticForm">
         <option value="Amoksisilin">Amoksisilin</option>
         <option value="Ko-Amoksilav">Ko-Amoksilav</option>
         <option value="Azitromisin">Azitromisin</option>
@@ -39,17 +34,41 @@
         <option value="Fenoksimetilpenisilin">Fenoksimetilpenisilin</option>
       </select>
       <br>
+      <label for="idAgeNum">Yaş (yıl)</label>
+      <input type="number" id="idAgeNum" min="0" max="100" />
+      <br>
+      <label for="idWeightNum">Ağırlık (kg)</label>
+      <input type="number" id="idWeightNum" min="0" max="100" />
+      <br>
       <input type="button" class="dugme" onclick="doAntibioticCalc()" value="Hesapla" />
-      <div id="results" aria-live="polite" style="display: none;">
-        <p id='textResults'></p>
-        <p id='textMath'></p>
+      <input type="button" class="dugme ikincil" onclick="temizle()" value="Temizle" />
       </div>
+      <div>
+      <div id="results" class="ozetli" aria-live="polite" style="display: none;">
+        <div id="ozet"></div>
+        <details>
+          <summary>Hesaplama ve ayrıntı</summary>
+          <p id='textResults'></p>
+          <p id='textMath'></p>
+          <div id="textRx"></div>
+        </details>
       </div>
       <aside class="panel uyari">
         <p><b>Yasal uyarı.</b> dent-hesap burada yer alan bilgilerin doğru ve güncel olmasını sağlamak için özen gösterse de, bu konuda hiçbir garanti verilmemektedir. dent-hesap bu ilaçların kullanımından kaynaklanan hatalardan, eksikliklerden veya sonuçlardan sorumlu değildir. Bu araç tıbbi tavsiye sağlamaz. Yalnızca bilgilendirme amaçlıdır. Profesyonel tıbbi tavsiye, teşhis veya tedavinin yerini almaz. Sağlanan herhangi bir bilgiye güvenmenin riski yalnızca size aittir.</p>
         <p class="kaynak">Kaynak: <a href="https://www.aapd.org/research/oral-health-policies--recommendations/" target="_blank" rel="noopener">American Academy of Pediatric Dentistry</a>, Useful Medications for Oral Conditions, The Reference Manual of Pediatric Dentistry, 2026.</p>
       </aside>
+      </div>
     </div>
+  <script>
+    // ilac dugmeleri gizli select'ten uretilir; secim select'e yazilir
+    const sel = document.getElementById('idAntibioticMed'), kutu = document.getElementById('ilacSecim');
+    for (const o of sel.options) {
+      const b = kutu.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: o.text }));
+      b.setAttribute('aria-pressed', o.selected);
+      b.onclick = () => { sel.value = o.value; for (const x of kutu.children) x.setAttribute('aria-pressed', x === b); };
+    }
+    function temizle() { idAgeNum.value = idWeightNum.value = ''; document.getElementById('results').style.display = 'none'; }
+  </script>
   </main>
 </body>
 

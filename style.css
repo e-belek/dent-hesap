@@ -12,6 +12,16 @@ h1 { font-size: clamp(28px, 5vw, 36px); }
 .form p { margin: 0; }
 #results { margin-top: 18px; padding-top: 14px; border-top: 2px dashed var(--cizgi); line-height: 1.6; }
 #results p { margin: 0 0 10px; }
+/* ozet gorunum: buyuk rakam + preparat tablosu; uzun metin <details> icinde */
+#results.ozetli { margin: 0 0 14px; padding: 0; border: 0; }
+#results .sonuc p { margin: 14px 0 0; }
+#results .sonuc .veya { margin-top: 10px; font-size: var(--k2); }
+#results .veya::first-letter { text-transform: none; }
+.ozetli table { margin-top: 14px; width: 100%; }
+.ozetli > #ozet > .uyari-metin { margin: 12px 0 0; font-size: var(--k2); }
+.ozetli details { margin-top: 14px; font-size: var(--k2); }
+.ozetli summary { cursor: pointer; font-weight: 800; }
+.ozetli details > * + * { margin-top: 10px; }
 #results p::first-letter { text-transform: uppercase; }
 #results b { font-weight: 800; }
 #textMath { font: 500 var(--k2)/1.7 var(--f-mono); color: var(--soluk); }

@@ -9,6 +9,29 @@ function showResult(resultHtml, mathHtml, rxHtml) {
     document.getElementById('textResults').innerHTML = resultHtml;
     document.getElementById('textMath').innerHTML = mathHtml;
     setRx(rxHtml);
+    ozet(resultHtml);
+}
+
+// Özet görünüm (sayfada #ozet varsa): büyük doz rakamı + preparat tablosu; cümle ve hesaplama <details> içinde kalır.
+// Veri rx() çağrısından gelir (RX_SON); rx çağrılmadıysa (eksik girdi, "bilgi yok") ayrıntı açık gösterilir.
+var RX_SON = null;
+function ozet(resultHtml) {
+    var el = document.getElementById('ozet'), son = RX_SON; RX_SON = null;
+    if (!el) return;
+    el.parentNode.querySelector('details').open = !son;
+    if (!son) { el.innerHTML = ''; return; }
+    var gecici = document.createElement('div'); gecici.innerHTML = resultHtml;
+    var notlar = [].map.call(gecici.querySelectorAll('.uyari-metin'), function (n) { return `<p class="uyari-metin">${n.innerHTML}</p>`; }).join('');
+    el.innerHTML = `<div class="panel sonuc"><span class="etiket">${son.ilac}</span>` +
+        son.rejimler.map(function (r, i) {
+            return (i ? '<p class="soluk veya">veya</p>' : '') +
+                `<p><b>${r.lo === r.hi ? r.lo : r.lo + '–' + r.hi}</b> <span class="birim">mg/doz</span> <span class="soluk">${r.siklik}</span></p>`;
+        }).join('') + '</div>' +
+        '<table><tr><th>Preparat</th><th>Sıklık</th><th class="sayi">Doz başına</th></tr>' +
+        son.rejimler.map(function (r) {
+            return r.sec.length ? r.sec.map(function (o) { return `<tr><td>${o.etiket}</td><td>${r.siklik}</td><td class="sayi">${o.miktar}</td></tr>`; }).join('')
+                : `<tr><td colspan="3">${r.siklik}: bu doza uyan ruhsatlı form yok.</td></tr>`;
+        }).join('') + '</table>' + notlar;
 }
 
 // ---- Reçete: hesaplanan dozu Türkiye'de ruhsatlı forma çevirir (markasız).
@@ -90,8 +113,10 @@ function rxSecenek(ilac, lo, hi, cap, yas) {
 // rejimler: [lo mg, hi mg, sıklık metni, üst sınır mg (isteğe bağlı)]
 function rx(ilac, rejimler, yas) {
     var f = FORMLAR[ilac];
+    RX_SON = { ilac: ilac, rejimler: [] };
     return rejimler.map(function (r) {
         var sec = rxSecenek(ilac, r[0], r[1], r[3], yas);
+        RX_SON.rejimler.push({ lo: r[0], hi: r[1], siklik: r[2], sec: sec });
         if (!sec.length) return `<li><b>${ilac}</b>, ${r[2]}: bu doza uyan ruhsatlı form yok. Formlar: ${f.sivi.concat(f.kati).map(function (x) { return x[1]; }).join('; ')}.</li>`;
         return sec.map(function (o) {
             return `<li><b>${ilac} ${o.etiket}</b>: ${r[2]} <b>${o.miktar}</b> (${trSayi(o.mg)} mg)</li>`;
