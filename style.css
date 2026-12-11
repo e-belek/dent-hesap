@@ -15,6 +15,7 @@ h1 { font-size: clamp(28px, 5vw, 36px); }
 /* ozet gorunum: buyuk rakam + preparat tablosu; uzun metin <details> icinde */
 #results.ozetli { margin: 0 0 14px; padding: 0; border: 0; }
 #results .sonuc p { margin: 14px 0 0; }
+#results .sonuc p + .etiket { margin-top: 18px; }   /* birden cok ilac secenegi */
 #results .sonuc .veya { margin-top: 10px; font-size: var(--k2); }
 #results .veya::first-letter { text-transform: none; }
 .ozetli table { margin-top: 14px; width: 100%; }

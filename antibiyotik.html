@@ -20,9 +20,8 @@
     <p class="aciklama">Amoksisilin, ko-amoksilav, azitromisin, sefaleksin, klaritromisin, klindamisin, doksisiklin, metronidazol ve fenoksimetilpenisilin dozunu yaşa ve kiloya göre hesaplar. Profilaksi için <a href="./profilaksi.html">profilaksi hesaplayıcısını</a> kullanın.</p>
     <div class="iki">
       <div class="panel form">
-      <label id="ilacEtiket">Antibiyotik</label>
-      <div class="secim" id="ilacSecim" role="group" aria-labelledby="ilacEtiket"></div>
-      <select id="idAntibioticMed" hidden name="antibioticList" form="antibioticForm">
+      <label for="idAntibioticMed">Antibiyotik</label>
+      <select id="idAntibioticMed" name="antibioticList" form="antibioticForm">
         <option value="Amoksisilin">Amoksisilin</option>
         <option value="Ko-Amoksilav">Ko-Amoksilav</option>
         <option value="Azitromisin">Azitromisin</option>
@@ -59,16 +58,6 @@
       </aside>
       </div>
     </div>
-  <script>
-    // ilac dugmeleri gizli select'ten uretilir; secim select'e yazilir
-    const sel = document.getElementById('idAntibioticMed'), kutu = document.getElementById('ilacSecim');
-    for (const o of sel.options) {
-      const b = kutu.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: o.text }));
-      b.setAttribute('aria-pressed', o.selected);
-      b.onclick = () => { sel.value = o.value; for (const x of kutu.children) x.setAttribute('aria-pressed', x === b); };
-    }
-    function temizle() { idAgeNum.value = idWeightNum.value = ''; document.getElementById('results').style.display = 'none'; }
-  </script>
   </main>
 </body>
 

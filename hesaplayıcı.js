@@ -12,26 +12,62 @@ function showResult(resultHtml, mathHtml, rxHtml) {
     ozet(resultHtml);
 }
 
-// Özet görünüm (sayfada #ozet varsa): büyük doz rakamı + preparat tablosu; cümle ve hesaplama <details> içinde kalır.
-// Veri rx() çağrısından gelir (RX_SON); rx çağrılmadıysa (eksik girdi, "bilgi yok") ayrıntı açık gösterilir.
+// Özet görünüm (sayfada #ozet varsa): büyük rakam + tablo; cümle ve hesaplama <details> içinde kalır.
+// buyuk: [{etiket, deger, birim, aciklama}] (etiket yalnız değişince yazılır); tablo: {baslik: [...], satir: [[...]]}; notlar: html.
+// buyuk boşsa (eksik girdi, "bilgi yok") özet silinir ve ayrıntı açık gösterilir.
+function ozetYaz(buyuk, tablo, notlar) {
+    var el = document.getElementById('ozet');
+    if (!el) return;
+    el.parentNode.querySelector('details').open = !buyuk;
+    if (!buyuk) { el.innerHTML = ''; return; }
+    var son = null;
+    el.innerHTML = '<div class="panel sonuc">' + buyuk.map(function (b, i) {
+        var yeni = b.etiket !== son; son = b.etiket;
+        return (yeni ? `<span class="etiket">${b.etiket}</span>` : '<p class="soluk veya">veya</p>') +
+            `<p><b>${b.deger}</b> <span class="birim">${b.birim}</span> <span class="soluk">${b.aciklama || ''}</span></p>`;
+    }).join('') + '</div>' +
+        (tablo && tablo.satir.length ? '<table><tr>' + tablo.baslik.map(function (t, i) { return `<th${i === tablo.baslik.length - 1 ? ' class="sayi"' : ''}>${t}</th>`; }).join('') + '</tr>' +
+            tablo.satir.map(function (r) {
+                return '<tr>' + (r.length === 1 ? `<td colspan="${tablo.baslik.length}">${r[0]}</td>`
+                    : r.map(function (h, i) { return `<td${i === r.length - 1 ? ' class="sayi"' : ''}>${h}</td>`; }).join('')) + '</tr>';
+            }).join('') + '</table>' : '') + (notlar || '');
+}
+
+// Doz hesaplayıcıları: veri rx() çağrılarından gelir (RX_SON); rx çağrılmadıysa ayrıntı açık gösterilir.
 var RX_SON = null;
 function ozet(resultHtml) {
-    var el = document.getElementById('ozet'), son = RX_SON; RX_SON = null;
-    if (!el) return;
-    el.parentNode.querySelector('details').open = !son;
-    if (!son) { el.innerHTML = ''; return; }
+    var son = RX_SON; RX_SON = null;
+    if (!son || !document.getElementById('ozet')) return ozetYaz(null);
     var gecici = document.createElement('div'); gecici.innerHTML = resultHtml;
-    var notlar = [].map.call(gecici.querySelectorAll('.uyari-metin'), function (n) { return `<p class="uyari-metin">${n.innerHTML}</p>`; }).join('');
-    el.innerHTML = `<div class="panel sonuc"><span class="etiket">${son.ilac}</span>` +
-        son.rejimler.map(function (r, i) {
-            return (i ? '<p class="soluk veya">veya</p>' : '') +
-                `<p><b>${r.lo === r.hi ? r.lo : r.lo + '–' + r.hi}</b> <span class="birim">mg/doz</span> <span class="soluk">${r.siklik}</span></p>`;
-        }).join('') + '</div>' +
-        '<table><tr><th>Preparat</th><th>Sıklık</th><th class="sayi">Doz başına</th></tr>' +
-        son.rejimler.map(function (r) {
-            return r.sec.length ? r.sec.map(function (o) { return `<tr><td>${o.etiket}</td><td>${r.siklik}</td><td class="sayi">${o.miktar}</td></tr>`; }).join('')
-                : `<tr><td colspan="3">${r.siklik}: bu doza uyan ruhsatlı form yok.</td></tr>`;
-        }).join('') + '</table>' + notlar;
+    var cok = son.some(function (r) { return r.ilac !== son[0].ilac; }), satir = [];
+    var tek = son.every(function (r) { return r.siklik === son[0].siklik; });   // sıklık hep aynıysa sütunu yazma (büyük rakamın yanında var)
+    son.forEach(function (r) {
+        if (!r.sec.length) satir.push([`${cok ? r.ilac + ', ' : ''}${r.siklik}: bu doza uyan ruhsatlı form yok.`]);
+        r.sec.forEach(function (o) { satir.push([(cok ? r.ilac + ' ' : '') + o.etiket].concat(tek ? [] : [r.siklik], [o.miktar])); });
+    });
+    ozetYaz(son.map(function (r) { return { etiket: r.ilac, deger: r.lo === r.hi ? r.lo : r.lo + '–' + r.hi, birim: 'mg/doz', aciklama: r.siklik }; }),
+        { baslik: tek ? ['Preparat', 'Doz başına'] : ['Preparat', 'Sıklık', 'Doz başına'], satir: satir },
+        [].map.call(gecici.querySelectorAll('.uyari-metin'), function (n) { return `<p class="uyari-metin">${n.innerHTML}</p>`; }).join(''));
+}
+
+// Formdaki açılır listeler düğme sırasına çevrilir; select gizli kalır ve değeri oradan okunur.
+if (document.addEventListener) document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.form select').forEach(function (sel) {
+        var kutu = document.createElement('div'); kutu.className = 'secim'; kutu.setAttribute('role', 'group');
+        [].forEach.call(sel.options, function (o) {
+            var b = kutu.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = o.text;
+            b.setAttribute('aria-pressed', o.selected);
+            b.onclick = function () {
+                sel.value = o.value; sel.dispatchEvent(new Event('change'));
+                [].forEach.call(kutu.children, function (x) { x.setAttribute('aria-pressed', x === b); });
+            };
+        });
+        sel.hidden = true; sel.parentNode.insertBefore(kutu, sel);
+    });
+});
+function temizle() {
+    document.querySelectorAll('.form input[type=number]').forEach(function (i) { i.value = ''; });
+    document.getElementById('results').style.display = 'none';
 }
 
 // ---- Reçete: hesaplanan dozu Türkiye'de ruhsatlı forma çevirir (markasız).
@@ -113,10 +149,10 @@ function rxSecenek(ilac, lo, hi, cap, yas) {
 // rejimler: [lo mg, hi mg, sıklık metni, üst sınır mg (isteğe bağlı)]
 function rx(ilac, rejimler, yas) {
     var f = FORMLAR[ilac];
-    RX_SON = { ilac: ilac, rejimler: [] };
+    RX_SON = RX_SON || [];
     return rejimler.map(function (r) {
         var sec = rxSecenek(ilac, r[0], r[1], r[3], yas);
-        RX_SON.rejimler.push({ lo: r[0], hi: r[1], siklik: r[2], sec: sec });
+        RX_SON.push({ ilac: ilac, lo: r[0], hi: r[1], siklik: r[2], sec: sec });
         if (!sec.length) return `<li><b>${ilac}</b>, ${r[2]}: bu doza uyan ruhsatlı form yok. Formlar: ${f.sivi.concat(f.kati).map(function (x) { return x[1]; }).join('; ')}.</li>`;
         return sec.map(function (o) {
             return `<li><b>${ilac} ${o.etiket}</b>: ${r[2]} <b>${o.miktar}</b> (${trSayi(o.mg)} mg)</li>`;
@@ -490,7 +526,9 @@ function doFlorCalc() {
         `Hastanın yaşına ve içme suyundaki florür oranına dayanarak, günlük önerilen florür takviyesi:
     <br><b>${fluorideNum}mg</b>.`;
     // 0,25 mg tablet = 0,25 mg florür (0,553 mg sodyum florür)
-    setRx(+fluorideNum ? `<li><b>Sodyum florür 0,25 mg tablet</b>: günde <b>${fluorideNum / 0.25} adet</b> (${trSayi(+fluorideNum)} mg florür)</li>` : '');
+    setRx(+fluorideNum ? `<li><b>Sodyum florür 0,25 mg tablet</b>: günde <b>${fluorideNum / 0.25} adet</b> (${String(+fluorideNum).replace('.', ',')} mg florür)</li>` : '');
+    ozetYaz([{ etiket: 'Florür takviyesi', deger: String(+fluorideNum).replace('.', ','), birim: 'mg/gün' }],
+        { baslik: ['Preparat', 'Günde'], satir: +fluorideNum ? [['Sodyum florür 0,25 mg tablet', fluorideNum / 0.25 + ' adet']] : [] });
 }
 
 function doAnesCalc() {
@@ -499,6 +537,7 @@ function doAnesCalc() {
         document.getElementById('anesResultText').style.display = 'none';
         document.getElementById('textMath').innerHTML = '<b class="uyari-metin">lütfen yaş ve kilo bilgilerini giriniz.</b>';
         setRx('');
+        ozetYaz(null);
         return;
     }
     document.getElementById('anesResultText').style.display = '';
@@ -536,6 +575,11 @@ function doAnesCalc() {
         return `<li><b>${ptLocal}, ${f[1]}</b>: en fazla <b>${trSayi(Math.floor(numMaxMg / f[0] * 10) / 10)} adet</b></li>`;
     }).join('') : `<li><b>${ptLocal}</b>: Türkiye'de epinefrinli dental ampul/kartuş formu ruhsatlı değil. Ruhsatlı form: epinefrinsiz %0,5 flakon (5 mg/mL); en fazla <b>${trSayi(Math.floor(numMaxMg / 5 * 10) / 10)} mL</b>.</li>`,
         "Türkiye'deki formlarla");
+    ozetYaz([{ etiket: ptLocal, deger: trSayi(numMaxMg), birim: 'mg', aciklama: 'en yüksek doz' }],
+        { baslik: ['Form', 'En fazla'], satir: formlar.length ? formlar.map(function (f) { return [f[1], trSayi(Math.floor(numMaxMg / f[0] * 10) / 10) + ' adet']; })
+            : [['Epinefrinsiz %0,5 flakon (5 mg/mL)', trSayi(Math.floor(numMaxMg / 5 * 10) / 10) + ' mL']] },
+        (formlar.length ? '' : "<p class=\"soluk not\">Türkiye'de epinefrinli dental ampul/kartuş formu ruhsatlı değil.</p>") +
+        (warning ? `<p class="uyari-metin">${warning}(${AAPD_LINK})</p>` : ''));
 }
 
 function doPainCalc() {

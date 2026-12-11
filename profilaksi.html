@@ -48,12 +48,9 @@
 
       <p>
         <input type="button" class="dugme" onclick="doProphCalc()" value="Hesapla" />
+      <input type="button" class="dugme ikincil" onclick="temizle()" value="Temizle" />
       </p>
 
-      <div id="results" aria-live="polite" style="display: none;">
-        <p id='textResults'></p>
-        <p id='textMath'></p>
-      </div>
       <script>
         const idPtType = document.getElementById('idPtType');
         const idWeightNum = document.getElementById('idWeightNum');
@@ -67,10 +64,21 @@
         });
       </script>
       </div>
+      <div>
+      <div id="results" class="ozetli" aria-live="polite" style="display: none;">
+        <div id="ozet"></div>
+        <details>
+          <summary>Hesaplama ve ayrıntı</summary>
+        <p id='textResults'></p>
+        <p id='textMath'></p>
+          <div id="textRx"></div>
+        </details>
+      </div>
       <aside class="panel uyari">
         <p><b>Yasal uyarı.</b> dent-hesap burada yer alan bilgilerin doğru ve güncel olmasını sağlamak için özen gösterse de, bu konuda hiçbir garanti verilmemektedir. dent-hesap bu ilaçların kullanımından kaynaklanan hatalardan, eksikliklerden veya sonuçlardan sorumlu değildir. Bu araç tıbbi tavsiye sağlamaz. Yalnızca bilgilendirme amaçlıdır. Profesyonel tıbbi tavsiye, teşhis veya tedavinin yerini almaz. Sağlanan herhangi bir bilgiye güvenmenin riski yalnızca size aittir.</p>
         <p class="kaynak">Kaynak: <a href="https://www.aapd.org/research/oral-health-policies--recommendations/" target="_blank" rel="noopener">American Academy of Pediatric Dentistry</a>, Antibiotic Prophylaxis for Dental Patients at Risk for Infection, The Reference Manual of Pediatric Dentistry, 2026 (AHA 2021 rejimi; klindamisin artık önerilmemektedir).</p>
       </aside>
+      </div>
     </div>
   </main>
 </body>
