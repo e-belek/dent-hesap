@@ -1,6 +1,6 @@
 // ponytail: derleme adimi yok; ortak ust serit ve altbilgi bu betikle yazilir (her sayfada <body> basinda).
 (function () {
-  var sayfalar = [['antibiyotik', 'Antibiyotik'], ['profilaksi', 'Profilaksi'], ['anestezi', 'Lokal anestezi'], ['florur', 'Florür'], ['akesici', 'Ağrı kesici']];
+  var sayfalar = [['antibiyotik', 'Antibiyotik'], ['profilaksi', 'Profilaksi'], ['anestezi', 'Lokal anestezi'], ['florur', 'Florür'], ['akesici', 'Ağrı kesici'], ['antifungal', 'Antifungal - Antiviral'], ['acil', 'Acil ilaçlar'], ['gebelik', 'Gebelik - Emzirme'], ['bobrek', 'Böbrek - Karaciğer']];
   var burasi = location.pathname.split('/').pop().replace('.html', '');
   var baglar = sayfalar.map(function (s) {
     return '<a href="./' + s[0] + '.html"' + (s[0] === burasi ? ' aria-current="page"' : '') + '>' + s[1] + '</a>';

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Antifungal ve antiviral - dent-hesap</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="Oral kandidiyazis ve herpes için flukonazol, nistatin, asiklovir ve valasiklovir dozu.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:site_name" content="Diş için açık araçlar">
+  <meta property="og:title" content="Antifungal ve antiviral dozu - dent-hesap">
+  <meta property="og:description" content="Oral kandidiyazis ve herpes için flukonazol, nistatin, asiklovir ve valasiklovir dozu.">
+  <meta property="og:url" content="https://e-belek.github.io/dent-hesap/antifungal.html">
+  <meta property="og:image" content="https://e-belek.github.io/dent-hesap/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23ffcf3f' stroke='%23141414' stroke-width='2'/%3E%3Ctext x='12' y='16.5' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='12' letter-spacing='-.6' fill='%23141414'%3Eeb%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/ortak/tasarim.css" />
+  <script src="/ortak/tema.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <script src="./hesaplayıcı.js"></script>
+</head>
+
+<body>
+  <script src="./partials.js"></script>
+  <main>
+    <h1>Antifungal ve antiviral hesaplayıcı</h1>
+    <p class="aciklama">Oral kandidiyazis, primer herpetik gingivostomatit ve herpes labialis için sistemik ilaç dozunu hesaplar. Bağışıklığı baskılanmış hastalar ve topikal ilaçlar kapsam dışıdır.</p>
+    <div class="iki">
+      <div class="panel form">
+            <label for="idAgeNum">Yaş (yıl)</label>
+      <input type='number' id='idAgeNum' min="0" max="9999" />
+      <br>
+      <label for="idWeightNum">Ağırlık (kg)</label>
+      <input type='number' id='idWeightNum' min="0" max="9999" />
+      <br>
+      <label for="idAfAvMed">İlaç ve endikasyon</label>
+      <select id="idAfAvMed">
+        <option value="flukonazol">Flukonazol - Kandidiyazis</option>
+        <option value="nistatin">Nistatin - Kandidiyazis</option>
+        <option value="asiklovir-phgs">Asiklovir - Herpetik gingivostomatit</option>
+        <option value="asiklovir-hl">Asiklovir - Herpes labialis</option>
+        <option value="valasiklovir-phgs">Valasiklovir - Herpetik gingivostomatit</option>
+        <option value="valasiklovir-hl">Valasiklovir - Herpes labialis</option>
+      </select>
+      <br>
+      <p>
+        <input type="button" class="dugme" onclick="doAfAvCalc()" value="Hesapla" />
+      <input type="button" class="dugme ikincil" onclick="temizle()" value="Temizle" />
+      </p>
+      </div>
+      <div>
+      <div id="results" class="ozetli" aria-live="polite" style="display: none;">
+        <div id="ozet"></div>
+        <details>
+          <summary>Hesaplama ve ayrıntı</summary>
+        <p id='textResults'></p>
+        <p id='textMath'></p>
+          <div id="textRx"></div>
+        </details>
+      </div>
+      <p class="ilgili">Yetmezlikte doz: <a href="./bobrek.html">böbrek ve karaciğer</a>. Gebe ya da emziren hasta: <a href="./gebelik.html">gebelik ve emzirme</a>.</p>
+      <aside class="panel uyari">
+        <p><b>Yasal uyarı.</b> dent-hesap burada yer alan bilgilerin doğru ve güncel olmasını sağlamak için özen gösterse de, bu konuda hiçbir garanti verilmemektedir. dent-hesap bu ilaçların kullanımından kaynaklanan hatalardan, eksikliklerden veya sonuçlardan sorumlu değildir. Bu araç tıbbi tavsiye sağlamaz. Yalnızca bilgilendirme amaçlıdır. Profesyonel tıbbi tavsiye, teşhis veya tedavinin yerini almaz. Sağlanan herhangi bir bilgiye güvenmenin riski yalnızca size aittir.</p>
+        <p class="kaynak">Kaynak: <a href="https://www.aapd.org/research/oral-health-policies--recommendations/" target="_blank" rel="noopener">American Academy of Pediatric Dentistry</a>, Useful Medications for Oral Conditions, The Reference Manual of Pediatric Dentistry, 2026.</p>
+      </aside>
+      </div>
+    </div>
+  </main>
+</body>
+
+</html>

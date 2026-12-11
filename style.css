@@ -15,6 +15,7 @@ h1 { font-size: clamp(28px, 5vw, 36px); }
 /* ozet gorunum: buyuk rakam + preparat tablosu; uzun metin <details> icinde */
 #results.ozetli { margin: 0 0 14px; padding: 0; border: 0; }
 #results .sonuc p { margin: 14px 0 0; }
+#results .sonuc .altnot { margin-top: 14px; padding-top: 10px; border-top: 2px dashed var(--cizgi); font-size: var(--k2); }
 #results .sonuc p + .etiket { margin-top: 18px; }   /* birden cok ilac secenegi */
 #results .sonuc .veya { margin-top: 10px; font-size: var(--k2); }
 #results .veya::first-letter { text-transform: none; }
@@ -51,3 +52,23 @@ h1 { font-size: clamp(28px, 5vw, 36px); }
   .serit nav { order: 1; flex: none; width: 100%; flex-wrap: wrap; overflow: visible; }
   .serit nav a { font-size: 14px; padding: 6px 9px; border: 2px solid var(--cizgi); }
 }
+.sabit { max-width: 70ch; margin-bottom: var(--b4, 24px); }
+.sabit td:first-child { font-weight: 600; width: 38%; }
+.sabit td { vertical-align: top; }
+.iki + h2 { margin-top: 48px; }
+.sabit.uc { max-width: 100ch; }
+.sabit.uc td:first-child { width: 20%; }
+.sabit.uc td:last-child { width: 30%; text-align: left; }
+.kisaltma { display: inline-block; margin: 4px 0 20px; padding: 8px 14px; border: 2px solid var(--cizgi); border-radius: 10px; }
+.kisaltma { line-height: 2; }
+.kisaltma b { display: inline-block; min-width: 3.2em; text-align: center; line-height: 1.4; background: var(--turkuaz); color: var(--murekkep); padding: 1px 7px; border-radius: 6px; margin-right: 4px; }
+.ilgili { margin: 14px 0 0; font-size: var(--k2); }
+.sabit.dort { max-width: 100ch; }
+.sabit.dort td:first-child { width: 20%; }
+.sabit.dort td:nth-child(2) { width: 16%; }
+.sabit.dort td:last-child { width: 32%; text-align: left; }
+main > h2 { margin-top: 40px; }
+.sabit { max-width: 100%; }
+.sabit table { table-layout: fixed; }
+.sabit td, .sabit th { white-space: normal; overflow-wrap: break-word; }
+@media (max-width: 720px) { .sabit.dort td, .sabit.dort th { padding-left: 6px; padding-right: 6px; font-size: var(--k2); } }

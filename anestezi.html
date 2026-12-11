@@ -3,9 +3,19 @@
 
 <head>
   <meta charset="UTF-8" />
-  <title>Lokal anestezi · dent-hesap</title>
+  <title>Lokal anestezi - dent-hesap</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="description" content="Diş hekimleri için ilaç hesaplama araçları" />
+  <meta name="description" content="Kiloya göre en yüksek doz ve ampul/kartuş adedi.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:site_name" content="Diş için açık araçlar">
+  <meta property="og:title" content="Lokal anestezi - dent-hesap">
+  <meta property="og:description" content="Kiloya göre en yüksek doz ve ampul/kartuş adedi.">
+  <meta property="og:url" content="https://e-belek.github.io/dent-hesap/anestezi.html">
+  <meta property="og:image" content="https://e-belek.github.io/dent-hesap/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23ffcf3f' stroke='%23141414' stroke-width='2'/%3E%3Ctext x='12' y='16.5' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='12' letter-spacing='-.6' fill='%23141414'%3Eeb%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/ortak/tasarim.css" />
   <script src="/ortak/tema.js"></script>
@@ -34,6 +44,9 @@
         <option value="Bupivakain %0.5 (+epinefrin)">Bupivakain %0.5 (+epinefrin)</option>
       </select>
       <br>
+      <label for="idGiven">Yapılan miktar (adet; isteğe bağlı)</label>
+      <input type="number" id="idGiven" min="0" max="20" step="0.5" />
+      <br>
       <p>
         <input type="button" class="dugme" onclick="doAnesCalc()" value="Hesapla" />
       <input type="button" class="dugme ikincil" onclick="temizle()" value="Temizle" />
@@ -53,6 +66,7 @@
           <div id="textRx"></div>
         </details>
       </div>
+      <p class="ilgili">Toksisite ve alerji: <a href="./acil.html">acil ilaçlar</a>. Gebe ya da emziren hasta: <a href="./gebelik.html">gebelik ve emzirme</a>.</p>
       <aside class="panel uyari">
         <p><b>Yasal uyarı.</b> dent-hesap burada yer alan bilgilerin doğru ve güncel olmasını sağlamak için özen gösterse de, bu konuda hiçbir garanti verilmemektedir. dent-hesap bu ilaçların kullanımından kaynaklanan hatalardan, eksikliklerden veya sonuçlardan sorumlu değildir. Bu araç tıbbi tavsiye sağlamaz. Yalnızca bilgilendirme amaçlıdır. Profesyonel tıbbi tavsiye, teşhis veya tedavinin yerini almaz. Sağlanan herhangi bir bilgiye güvenmenin riski yalnızca size aittir.</p>
         <p class="kaynak">Kaynak: <a href="https://www.aapd.org/research/oral-health-policies--recommendations/" target="_blank" rel="noopener">American Academy of Pediatric Dentistry</a>, Use of Local Anesthesia for Pediatric Dental Patients, The Reference Manual of Pediatric Dentistry, 2026.</p>

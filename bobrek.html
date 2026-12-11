@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Böbrek ve karaciğer - dent-hesap</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="Böbrek ve karaciğer yetmezliğinde antibiyotik, ağrı kesici, antifungal ve antiviral doz ayarı.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:site_name" content="Diş için açık araçlar">
+  <meta property="og:title" content="Böbrek ve karaciğer yetmezliğinde doz - dent-hesap">
+  <meta property="og:description" content="Böbrek ve karaciğer yetmezliğinde antibiyotik, ağrı kesici, antifungal ve antiviral doz ayarı.">
+  <meta property="og:url" content="https://e-belek.github.io/dent-hesap/bobrek.html">
+  <meta property="og:image" content="https://e-belek.github.io/dent-hesap/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23ffcf3f' stroke='%23141414' stroke-width='2'/%3E%3Ctext x='12' y='16.5' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='12' letter-spacing='-.6' fill='%23141414'%3Eeb%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/ortak/tasarim.css" />
+  <script src="/ortak/tema.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <script src="./hesaplayıcı.js"></script>
+</head>
+
+<body>
+  <script src="./partials.js"></script>
+  <main>
+    <h1>Böbrek ve karaciğer yetmezliğinde doz</h1>
+    <p class="aciklama">Sitedeki ilaçlar için Kısa Ürün Bilgisi (KÜB) bölüm 4.2'deki öneriler.</p>
+    <p class="kisaltma"><b>KrKl</b> kreatinin klirensi (mL/dakika)<br><b>GFR</b> glomerüler filtrasyon hızı (mL/dakika)</p>
+    <div class="iki">
+      <div class="panel form">
+        <label for="idAgeNum">Yaş (yıl, 18 ve üstü)</label>
+        <input type="number" id="idAgeNum" min="18" max="120" />
+        <br>
+        <label for="idWeightNum">Ağırlık (kg)</label>
+        <input type="number" id="idWeightNum" min="1" max="300" />
+        <br>
+        <label for="idCr">Serum kreatinin (mg/dL)</label>
+        <input type="number" id="idCr" min="0.1" max="20" step="0.1" />
+        <br>
+        <label for="idSex">Cinsiyet</label>
+        <select id="idSex">
+          <option value="e">Erkek</option>
+          <option value="k">Kadın</option>
+        </select>
+        <br>
+        <input type="button" class="dugme" onclick="doCrClCalc()" value="KrKl hesapla" />
+        <input type="button" class="dugme ikincil" onclick="temizle()" value="Temizle" />
+      </div>
+      <div id="results" class="ozetli" aria-live="polite" style="display: none;">
+        <div id="ozet"></div>
+        <details>
+          <summary>Hesaplama</summary>
+          <p id="textResults"></p>
+          <p id="textMath"></p>
+          <div id="textRx"></div>
+        </details>
+      </div>
+    </div>
+    <h2>KÜB önerileri</h2>
+    <div class="ozetli sabit uc">
+      <table><tr><th>İlaç</th><th>Böbrek yetmezliği</th><th>Karaciğer yetmezliği</th></tr>
+        <tr><td>Amoksisilin</td><td>GFR 30 üstü: ayar yok.<br>10-30: günde 2 kez, en çok 500 mg (40 kg altı: günde 2 kez 15 mg/kg).<br>10 altı: en çok 500 mg/gün (40 kg altı: günde 1 kez 15 mg/kg).<br>Hemodiyaliz: 24 saatte bir 500 mg; diyalizden önce ve sonra birer ek doz (40 kg altı: 15 mg/kg).</td><td>Özel uyarı bildirilmemiş.</td></tr>
+        <tr><td>Amoksisilin-klavulanik asit</td><td>KrKl 30 üstü: ayar yok.<br>500/125 mg formlar, 10-30: günde 2 kez 500/125 mg (40 kg altı: günde 2 kez 15/3,75 mg/kg).<br>10 altı: günde 1 kez 500/125 mg (40 kg altı: günde 1 kez 15/3,75 mg/kg).<br>Hemodiyaliz: 24 saatte bir 500/125 mg; diyaliz sırasında ve sonunda birer ek doz.<br>875/125 mg, 400/57 mg ve 600/42,9 mg formlar: KrKl 30 altında önerilmez.</td><td>Doz dikkatle ayarlanır. Karaciğer fonksiyonu izlenir.</td></tr>
+        <tr><td>Azitromisin</td><td>GFR 10-80: ayar yok.<br>10 altı: dikkatle.</td><td>Hafif ve orta: aynı doz.<br>Şiddetli: kullanılmaz.</td></tr>
+        <tr><td>Sefaleksin</td><td>İlk doz değişmez. Sonraki dozlar yetmezliğin derecesine göre ayarlanır. KÜB sayı vermez.</td><td>Protrombin zamanı uzayabilir. Hasta izlenir.</td></tr>
+        <tr><td>Klaritromisin</td><td>KrKl 30-60: ayar yok.<br>30 altı: doz yarıya iner (günde 1 kez 250 mg; şiddetli enfeksiyonda günde 2 kez 250 mg). Günde en çok 500 mg. Tedavi 14 günü geçmez.</td><td>Dikkatle. Böbrek bozukluğu ile birlikte şiddetli karaciğer yetmezliğinde kullanılmaz.</td></tr>
+        <tr><td>Klindamisin</td><td>Ayar gerekmez.</td><td>Ayar gerekmez. Ciddi yetmezlikte karaciğer enzimleri aralıklı ölçülür.</td></tr>
+        <tr><td>Doksisiklin</td><td>Ayar gerekmez.</td><td>Dikkatle. İki KÜB'den biri ciddi yetmezlikte kullanılmaz diyor.</td></tr>
+        <tr><td>Metronidazol</td><td>KÜB doz ayarı vermez.</td><td>Şiddetli yetmezlikte doz ve sıklık, yetmezliğin derecesine ve serum düzeyine göre ayarlanır.</td></tr>
+        <tr><td>Fenoksimetilpenisilin</td><td>Genellikle azaltma gerekmez (KrKl 15-30 dahil). Ağır yetmezlikte dikkatle. Anüride doz aralığı 12 saate çıkar.</td><td>Genellikle azaltma gerekmez. Böbrek yetmezliği de varsa ayar gerekebilir.</td></tr>
+        <tr><td>Parasetamol</td><td>Hafif ve orta: dikkatle.<br>Şiddetli: kontrendike.</td><td>Hafif ve orta: dikkatle.<br>Şiddetli (Child-Pugh 9 üstü): kontrendike.</td></tr>
+        <tr><td>İbuprofen</td><td>Dikkatle. En düşük doz verilir, böbrek fonksiyonu izlenir.</td><td>Dikkatle. En düşük doz verilir.</td></tr>
+        <tr><td>Naproksen</td><td>Böbrek fonksiyon testleri bozuksa kullanılmaz.</td><td>Dikkatle.</td></tr>
+        <tr><td>Flukonazol</td><td>Tek doz: ayar yok.<br>Çoklu doz: yükleme dozu değişmez. Sonra KrKl 50 üstü dozun %100'ü, 50 ve altı %50'si. Hemodiyalizde her seanstan sonra %100.</td><td>Bilgi sınırlı. Dikkatle.</td></tr>
+        <tr><td>Asiklovir</td><td>Dikkatle; yeterli sıvı verilir.<br>Herpes simpleks, KrKl 10 altı: 12 saatte bir 200 mg.</td><td>KÜB bölüm 4.2'de bilgi yok.</td></tr>
+        <tr><td>Valasiklovir</td><td>Herpes simpleks tedavisi: KrKl 30 ve üstü günde 2 kez 500 mg; 30 altı günde 1 kez 500 mg.<br>Herpes labialis, 1 günlük tedavi: 50 ve üstü 2 kez 2000 mg; 30-49 2 kez 1000 mg; 10-29 2 kez 500 mg; 10 altı 1 kez 500 mg.<br>Hemodiyalizde doz diyalizden sonra verilir.</td><td>Hafif ve orta sirozda ayar gerekmez. İleri sirozda deneyim sınırlı.</td></tr>
+        <tr><td>Lidokain</td><td>Ayar gerekmez. Dikkatle.</td><td>Doz azaltılır.</td></tr>
+        <tr><td>Artikain</td><td>Şiddetli bozuklukta plazma düzeyi artabilir. Yeterli anestezi için en düşük doz kullanılır.</td><td>Şiddetli bozuklukta plazma düzeyi artabilir. En düşük doz kullanılır.</td></tr>
+        <tr><td>Mepivakain</td><td>Etkili en düşük doz.</td><td>Plazma düzeyi yükselebilir. Etkili en düşük doz; yineleme gerekirse hasta doz aşımı açısından izlenir.</td></tr>
+        <tr><td>Bupivakain</td><td>Ağır yetmezlikte özel dikkat.</td><td>İleri karaciğer hastalığında özel dikkat.</td></tr>
+      </table>
+      <details><summary>Bakılan KÜB belgeleri (526)</summary>
+        <p class="soluk not">TİTCK listesindeki tek etkenli ürünlerin KÜB'leri 11.12.2026 tarihinde karşılaştırıldı. Belge sayısı: amoksisilin 38, amoksisilin-klavulanik asit 50, azitromisin 22, sefaleksin 16, klaritromisin 58, klindamisin 5, doksisiklin 2, metronidazol 8, fenoksimetilpenisilin 8, parasetamol 102, i̇buprofen 53, naproksen 57, flukonazol 39, asiklovir 16, valasiklovir 6, lidokain 21, artikain 11, mepivakain 1, bupivakain 13. Ürünler arasında metin ayrışırsa çoğunluğun ve en yeni tarihli belgenin metni yazıldı. Lokal anesteziklerde enjektabl formlar, öbürlerinde ağızdan alınan formlar.</p>
+      </details>
+    </div>
+    <aside class="panel uyari">
+        <p><b>Yasal uyarı.</b> dent-hesap burada yer alan bilgilerin doğru ve güncel olmasını sağlamak için özen gösterse de, bu konuda hiçbir garanti verilmemektedir. dent-hesap bu ilaçların kullanımından kaynaklanan hatalardan, eksikliklerden veya sonuçlardan sorumlu değildir. Bu araç tıbbi tavsiye sağlamaz. Yalnızca bilgilendirme amaçlıdır. Profesyonel tıbbi tavsiye, teşhis veya tedavinin yerini almaz. Sağlanan herhangi bir bilgiye güvenmenin riski yalnızca size aittir.</p>
+        <p class="kaynak">Kaynak: <a href="https://www.titck.gov.tr/kubkt" target="_blank" rel="noopener">TİTCK KÜB/KT listesi</a>, Kısa Ürün Bilgileri, bölüm 4.2.</p>
+      </aside>
+  </main>
+</body>
+
+</html>

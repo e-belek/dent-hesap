@@ -4,18 +4,18 @@ const AAPD_LINK = `<a href="${AAPD_URL}" target="_blank" rel="noopener">AAPD kı
 // ponytail: every calculator on this site fills the same two elements
 // (#textResults, #textMath) and reveals the same #results box, so that
 // three-line dance is centralized here instead of repeated in every branch.
-function showResult(resultHtml, mathHtml, rxHtml) {
+function showResult(resultHtml, mathHtml, rxHtml, altNot) {
     document.getElementById('results').style.display = 'block';
     document.getElementById('textResults').innerHTML = resultHtml;
     document.getElementById('textMath').innerHTML = mathHtml;
     setRx(rxHtml);
-    ozet(resultHtml);
+    ozet(resultHtml, altNot);
 }
 
 // Özet görünüm (sayfada #ozet varsa): büyük rakam + tablo; cümle ve hesaplama <details> içinde kalır.
 // buyuk: [{etiket, deger, birim, aciklama}] (etiket yalnız değişince yazılır); tablo: {baslik: [...], satir: [[...]]}; notlar: html.
 // buyuk boşsa (eksik girdi, "bilgi yok") özet silinir ve ayrıntı açık gösterilir.
-function ozetYaz(buyuk, tablo, notlar) {
+function ozetYaz(buyuk, tablo, notlar, altNot) {
     var el = document.getElementById('ozet');
     if (!el) return;
     el.parentNode.querySelector('details').open = !buyuk;
@@ -23,9 +23,9 @@ function ozetYaz(buyuk, tablo, notlar) {
     var son = null;
     el.innerHTML = '<div class="panel sonuc">' + buyuk.map(function (b, i) {
         var yeni = b.etiket !== son; son = b.etiket;
-        return (yeni ? `<span class="etiket">${b.etiket}</span>` : '<p class="soluk veya">veya</p>') +
-            `<p><b>${b.deger}</b> <span class="birim">${b.birim}</span> <span class="soluk">${b.aciklama || ''}</span></p>`;
-    }).join('') + '</div>' +
+        return (yeni ? `<span class="etiket">${b.etiket}</span>` : `<p class="soluk veya">${/^(sonra|2-5\. gün)/.test(b.aciklama) ? 'sonra' : 'veya'}</p>`) +   // ardışık rejim (1. gün, sonra) seçenek değildir
+            `<p><b>${b.deger}</b> <span class="birim">${b.birim}</span> <span class="soluk">${(b.aciklama || '').replace(/^sonra /, '')}</span></p>`;
+    }).join('') + (altNot ? `<p class="altnot">${altNot}</p>` : '') + '</div>' +
         (tablo && tablo.satir.length ? '<table><tr>' + tablo.baslik.map(function (t, i) { return `<th${i === tablo.baslik.length - 1 ? ' class="sayi"' : ''}>${t}</th>`; }).join('') + '</tr>' +
             tablo.satir.map(function (r) {
                 return '<tr>' + (r.length === 1 ? `<td colspan="${tablo.baslik.length}">${r[0]}</td>`
@@ -33,21 +33,35 @@ function ozetYaz(buyuk, tablo, notlar) {
             }).join('') + '</table>' : '') + (notlar || '');
 }
 
+// Sıklık metninden günlük doz sayısı: "8 saatte bir" -> [3, 3]; "6-8 saatte bir" -> [3, 4]. Başka kalıplar (1. gün, tek doz) hesaplanmaz.
+function gunlukDoz(siklik) {
+    var m = /^(\d+)(?:-(\d+))? saatte bir$/.exec(siklik);
+    return m ? [24 / (m[2] || m[1]), 24 / m[1]] : null;
+}
+
 // Doz hesaplayıcıları: veri rx() çağrılarından gelir (RX_SON); rx çağrılmadıysa ayrıntı açık gösterilir.
 var RX_SON = null;
-function ozet(resultHtml) {
+function ozet(resultHtml, altNot) {
     var son = RX_SON; RX_SON = null;
     if (!son || !document.getElementById('ozet')) return ozetYaz(null);
     var gecici = document.createElement('div'); gecici.innerHTML = resultHtml;
     var cok = son.some(function (r) { return r.ilac !== son[0].ilac; }), satir = [];
     var tek = son.every(function (r) { return r.siklik === son[0].siklik; });   // sıklık hep aynıysa sütunu yazma (büyük rakamın yanında var)
+    // Süre (gün) girildiyse ve sıklık "N saatte bir" ise toplam miktar sütunu eklenir.
+    var gunEl = document.getElementById('idDays'), gun = gunEl ? +gunEl.value : 0;
+    var toplamVar = gun > 0 && son.some(function (r) { return gunlukDoz(r.siklik) && r.sec.length; });
     son.forEach(function (r) {
         if (!r.sec.length) satir.push([`${cok ? r.ilac + ', ' : ''}${r.siklik}: bu doza uyan ruhsatlı form yok.`]);
-        r.sec.forEach(function (o) { satir.push([(cok ? r.ilac + ' ' : '') + o.etiket].concat(tek ? [] : [r.siklik], [o.miktar])); });
+        r.sec.forEach(function (o) {
+            var g = gunlukDoz(r.siklik), top = '';
+            if (toplamVar && g) { var a = o.sayi * g[0] * gun, b = o.sayi * g[1] * gun; top = (a === b ? trSayi(a) : trSayi(a) + '–' + trSayi(b)) + ' ' + o.birim; }
+            satir.push([(cok ? r.ilac + ' ' : '') + o.etiket].concat(tek ? [] : [r.siklik], [o.miktar], toplamVar ? [top || '–'] : []));
+        });
     });
     ozetYaz(son.map(function (r) { return { etiket: r.ilac, deger: r.lo === r.hi ? r.lo : r.lo + '–' + r.hi, birim: 'mg/doz', aciklama: r.siklik }; }),
-        { baslik: tek ? ['Preparat', 'Doz başına'] : ['Preparat', 'Sıklık', 'Doz başına'], satir: satir },
-        [].map.call(gecici.querySelectorAll('.uyari-metin'), function (n) { return `<p class="uyari-metin">${n.innerHTML}</p>`; }).join(''));
+        { baslik: ['Preparat'].concat(tek ? [] : ['Sıklık'], ['Doz başına'], toplamVar ? [gun + ' günde toplam'] : []), satir: satir },
+        [].map.call(gecici.querySelectorAll('.uyari-metin'), function (n) { return `<p class="uyari-metin">${n.innerHTML}</p>`; }).join(''),
+        altNot);
 }
 
 // Formdaki açılır listeler düğme sırasına çevrilir; select gizli kalır ve değeri oradan okunur.
@@ -91,6 +105,10 @@ const FORMLAR = {
     // ponytail: IU-mg dönüşümü yaklaşık (KÜB: 400.000 IU ≈ 250 mg, 1.000.000 IU ≈ 600 mg); tuz farkı göz ardı edildi.
     'Fenoksimetilpenisilin': { sivi: [[187.5, '300.000 IU/5 mL şurup'], [250, '400.000 IU/5 mL süspansiyon'], [450, '750.000 IU/5 mL süspansiyon']],
         kati: [[600, '1.000.000 IU film tablet'], [720, '1.200.000 IU film tablet']] },
+    // Antifungal / antiviral (aynı TİTCK listesi). Flukonazol şurup 5 mg/mL = 25 mg/5 mL.
+    'Flukonazol': { sivi: [[25, '5 mg/mL şurup']], kati: [[50, '50 mg kapsül'], [100, '100 mg kapsül'], [150, '150 mg kapsül'], [200, '200 mg kapsül']] },
+    'Asiklovir': { sivi: [[400, '400 mg/5 mL süspansiyon']], kati: [[200, '200 mg tablet'], [400, '400 mg tablet'], [800, '800 mg tablet']] },
+    'Valasiklovir': { sivi: [], kati: [[500, '500 mg film tablet'], [1000, '1000 mg film tablet']] },
     'Parasetamol': { sivi: [[120, '120 mg/5 mL şurup/süspansiyon'], [250, '250 mg/5 mL süspansiyon']], kati: [[500, '500 mg tablet']] },
     'İbuprofen': { sivi: [[100, '100 mg/5 mL süspansiyon'], [200, '200 mg/5 mL süspansiyon']],
         kati: [[200, '200 mg tablet'], [400, '400 mg tablet'], [600, '600 mg tablet']] },
@@ -136,11 +154,11 @@ function rxSecenek(ilac, lo, hi, cap, yas) {
     var f = FORMLAR[ilac], out = [];
     f.sivi.forEach(function (x) {
         var v = rxHacim(lo, hi, x[0]);
-        if (v) out.push({ etiket: x[1], miktar: trSayi(v) + ' mL', mg: v * x[0] / 5, lo: lo, hi: hi });
+        if (v) out.push({ etiket: x[1], miktar: trSayi(v) + ' mL', sayi: v, birim: 'mL', mg: v * x[0] / 5, lo: lo, hi: hi });
     });
     if (!(yas < RX_KATI_YAS)) f.kati.forEach(function (x) {
         var n = rxAdet(lo, hi, x[0]);
-        if (n) out.push({ etiket: x[1], miktar: n + ' adet', mg: n * x[0], lo: lo, hi: hi });
+        if (n) out.push({ etiket: x[1], miktar: n + ' adet', sayi: n, birim: 'adet', mg: n * x[0], lo: lo, hi: hi });
     });
     var kati = out.filter(function (o) { return o.miktar.endsWith('adet'); });
     return yas >= RX_SIVI_YAS && kati.length ? kati : out;
@@ -575,9 +593,14 @@ function doAnesCalc() {
         return `<li><b>${ptLocal}, ${f[1]}</b>: en fazla <b>${trSayi(Math.floor(numMaxMg / f[0] * 10) / 10)} adet</b></li>`;
     }).join('') : `<li><b>${ptLocal}</b>: Türkiye'de epinefrinli dental ampul/kartuş formu ruhsatlı değil. Ruhsatlı form: epinefrinsiz %0,5 flakon (5 mg/mL); en fazla <b>${trSayi(Math.floor(numMaxMg / 5 * 10) / 10)} mL</b>.</li>`,
         "Türkiye'deki formlarla");
+    // Yapılan miktar (aynı formdan adet; flakonda mL) girildiyse kalan da yazılır.
+    var yapEl = document.getElementById('idGiven'), yap = yapEl ? +yapEl.value : 0;
+    var satirlar = (formlar.length ? formlar : [[5, 'Epinefrinsiz %0,5 flakon (5 mg/mL)']]).map(function (f) {
+        var bir = formlar.length ? ' adet' : ' mL', kalan = Math.floor((numMaxMg - yap * f[0]) / f[0] * 10) / 10;
+        return [f[1], trSayi(Math.floor(numMaxMg / f[0] * 10) / 10) + bir].concat(yap > 0 ? [kalan >= 0 ? trSayi(kalan) + bir : '<b class="uyari-metin">sınır aşıldı</b>'] : []);
+    });
     ozetYaz([{ etiket: ptLocal, deger: trSayi(numMaxMg), birim: 'mg', aciklama: 'en yüksek doz' }],
-        { baslik: ['Form', 'En fazla'], satir: formlar.length ? formlar.map(function (f) { return [f[1], trSayi(Math.floor(numMaxMg / f[0] * 10) / 10) + ' adet']; })
-            : [['Epinefrinsiz %0,5 flakon (5 mg/mL)', trSayi(Math.floor(numMaxMg / 5 * 10) / 10) + ' mL']] },
+        { baslik: ['Form', 'En fazla'].concat(yap > 0 ? [trSayi(yap) + ' yapıldı, kalan'] : []), satir: satirlar },
         (formlar.length ? '' : "<p class=\"soluk not\">Türkiye'de epinefrinli dental ampul/kartuş formu ruhsatlı değil.</p>") +
         (warning ? `<p class="uyari-metin">${warning}(${AAPD_LINK})</p>` : ''));
 }
@@ -602,13 +625,15 @@ function doPainCalc() {
                 "Hesaplama:" +
                 "<br>" + ptWeight + "kg * 10-15mg/kg/doz (<12 yaş için) = 4-6 saatte bir " + minDose + "-" + maxDose + "mg/doz" +
                 "<br>" + ptWeight + "kg * 75mg/kg/gün = " + maxDaily + "mg/gün (maksimum, 1625mg'ı geçmemeli)",
-                rx('Parasetamol', [[minDose, maxDose, '4-6 saatte bir']], ptAgeNum));
+                rx('Parasetamol', [[minDose, maxDose, '4-6 saatte bir']], ptAgeNum),
+                `En çok ${maxDaily} mg/gün; 24 saatte en fazla 5 doz`);
         } else if (ptAgeNum >= 12) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
             <br><b>4-6 saatte bir 325-650mg YADA gerektikçe günde 3-4 defa 1,000mg</b> (maksimum 3250mg/gün).
             <br>Günlük doz hesaplanırken parasetamol içeren tüm ilaçlar birlikte düşünülmelidir.`,
                 "Hesaplama: Yaşa bağlı hesaplanmıştır (>=12).",
-                rx('Parasetamol', [[325, 650, '4-6 saatte bir'], [1000, 1000, 'gerektikçe günde 3-4 kez', 1000]], ptAgeNum));
+                rx('Parasetamol', [[325, 650, '4-6 saatte bir'], [1000, 1000, 'gerektikçe günde 3-4 kez', 1000]], ptAgeNum),
+                'En çok 3250 mg/gün');
         }
     }
 
@@ -626,20 +651,23 @@ function doPainCalc() {
                 "Hesaplama: " +
                 "<br>" + ptWeight + "kg * 4-10mg/kg/doz (6 ay-12 yaş için) = 6-8 saatte bir " + minDose + "-" + maxDose + "mg/doz" +
                 "<br>" + ptWeight + "kg * 40mg/kg/gün = " + ibuMaxDaily + "mg/gün (maksimum, 2400mg'ı geçmemeli)",
-                rx('İbuprofen', [[minDose, maxDose, 'gerektikçe 6-8 saatte bir']], ptAgeNum));
+                rx('İbuprofen', [[minDose, maxDose, 'gerektikçe 6-8 saatte bir']], ptAgeNum),
+                `En çok ${ibuMaxDaily} mg/gün`);
         } else if (ptAgeNum < 18) {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
             <br><b>4-6 saatte bir gerektikçe 200-400mg</b> (maksimum günlük doz ${ibuMaxDaily}mg).`,
                 "Hesaplama: Yaşa bağlı hesaplanmıştır (>=12)." +
                 "<br>" + ptWeight + "kg * 40mg/kg/gün = " + ibuMaxDaily + "mg/gün (maksimum, 2400mg'ı geçmemeli)",
-                rx('İbuprofen', [[200, 400, 'gerektikçe 4-6 saatte bir']], ptAgeNum));
+                rx('İbuprofen', [[200, 400, 'gerektikçe 4-6 saatte bir']], ptAgeNum),
+                `En çok ${ibuMaxDaily} mg/gün`);
         } else {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
             <br><b>4-6 saatte bir gerektikçe 200-400mg</b> (maksimum günlük doz 3200mg)
             <br>VEYA
             <br><b>6-8 saatte bir gerektikçe 600-800mg</b> (maksimum günlük doz 3200mg).`,
                 "Hesaplama: Yaşa bağlı hesaplanmıştır (>=18).",
-                rx('İbuprofen', [[200, 400, 'gerektikçe 4-6 saatte bir'], [600, 800, 'gerektikçe 6-8 saatte bir']], ptAgeNum));
+                rx('İbuprofen', [[200, 400, 'gerektikçe 4-6 saatte bir'], [600, 800, 'gerektikçe 6-8 saatte bir']], ptAgeNum),
+                'En çok 3200 mg/gün');
         }
     }
 
@@ -651,12 +679,14 @@ function doPainCalc() {
             <br><b>8-12 saatte bir gerektikçe ${minDose}-${maxDose}mg/doz</b> (reçetesiz kullanımda maksimum 600mg/gün; hekim önerisiyle maksimum 1,000mg/gün).`,
                 "Hesaplama: " +
                 "<br>" + ptWeight + "kg * 5-7mg/kg/doz (<18 yaş için, maksimum günlük doz hekim önerisiyle 1000mg) = 8-12 saatte bir " + minDose + "-" + maxDose,
-                rx('Naproksen', [[minDose, maxDose, 'gerektikçe 8-12 saatte bir']], ptAgeNum));
+                rx('Naproksen', [[minDose, maxDose, 'gerektikçe 8-12 saatte bir']], ptAgeNum),
+                'Reçetesiz en çok 600 mg/gün; hekim önerisiyle 1000 mg/gün');
         } else {
             showResult(`<b>${ptAgeNum}</b> yaşında ve <b>${ptWeight}kg</b>, bir hasta için <b>${painMed}</b> kullanımı:
             <br><b>Başlangıç dozu olarak 500mg, daha sonra 12 saatte bir 250-500mg VEYA 6-8 saatte bir 250mg</b> (maksimum 1. gün 1,250mg/gün, sonrasında 1,000mg/gün).`,
                 "Hesaplama: Yaşa bağlı hesaplanmıştır (>=18).",
-                rx('Naproksen', [[500, 500, 'başlangıç dozu', 500], [250, 500, 'sonra 12 saatte bir']], ptAgeNum));
+                rx('Naproksen', [[500, 500, 'başlangıç dozu', 500], [250, 500, 'sonra 12 saatte bir']], ptAgeNum),
+                '1. gün en çok 1250 mg; sonra 1000 mg/gün');
         }
     }
 
@@ -665,4 +695,135 @@ function doPainCalc() {
         case 'İbuprofen': calcIbu(); break;
         case 'Naproksen': calcNap(); break;
     }
+}
+
+// Antifungal ve antiviral: AAPD, Useful Medications for Oral Conditions 2026 (s. 705-706).
+// Kapsam dışı: bağışıklığı baskılanmış hasta rejimleri ve topikal ajanlar (kiloya göre hesap gerektirmez).
+function doAfAvCalc() {
+    if (isBlank('idAgeNum') || isBlank('idWeightNum')) {
+        showResult('lütfen yaş ve kilo bilgilerini giriniz.', '');
+        return;
+    }
+    var yas = +document.getElementById('idAgeNum').value, kg = +document.getElementById('idWeightNum').value;
+    var sec = document.getElementById('idAfAvMed').value;
+    var kim = `<b>${yas}</b> yaşında ve <b>${kg}</b> kg bir hasta için `;
+    var fdaNot = '<br><i class="uyari-metin">Not: bu kullanım FDA onaylı değildir (AAPD).</i>';
+    var kgDoz = function (mgkg, cap) { return Math.floor(Math.min(kg * mgkg, cap)); };
+    var yok = function () { showResult('Bu yaş için kılavuzda doz önerisi yok.', ''); };
+
+    switch (sec) {
+        case 'flukonazol':
+            if (yas < 18) {
+                var ilk = kgDoz(6, 200), lo = kgDoz(3, 200), hi = kgDoz(6, 200);
+                showResult(kim + `<b>Flukonazol</b> (oral kandidiyazis):<br><b>1. gün tek doz ${ilk} mg, sonra günde tek doz ${lo}-${hi} mg, 7-14 gün</b> (maksimum tek doz 200 mg).
+                    <br><i class="uyari-metin">Not: sitokrom P450 ile metabolize olan başka ilaç kullanan hastada dikkatle reçete edilir.</i>`,
+                    `Hesaplama:<br>${kg}kg * 6mg/kg = ${ilk}mg (1. gün)<br>${kg}kg * 3-6mg/kg = günde ${lo}-${hi}mg (maksimum 200mg/doz)`,
+                    rx('Flukonazol', [[ilk, ilk, '1. gün tek doz', 200], [lo, hi, 'sonra günde tek doz']], yas), 'Süre: 7-14 gün');
+            } else {
+                showResult(kim + `<b>Flukonazol</b> (oral kandidiyazis):<br><b>1. gün tek doz 200 mg, sonra günde tek doz 100-200 mg, 7-14 gün</b>.
+                    <br><i class="uyari-metin">Not: sitokrom P450 ile metabolize olan başka ilaç kullanan hastada dikkatle reçete edilir.</i>`,
+                    'Hesaplama: Yetişkin dozu kullanılmıştır',
+                    rx('Flukonazol', [[200, 200, '1. gün tek doz', 200], [100, 200, 'sonra günde tek doz']], yas), 'Süre: 7-14 gün');
+            }
+            break;
+        case 'nistatin':
+            // Kiloya bağlı değil; AAPD "infants" / "children, adolescents, adults" ayrımı. ponytail: bebek sınırı 1 yaş alındı (kaynak yaş vermiyor).
+            var bebek = yas < 1, ml = bebek ? '2' : '4–6';
+            showResult(kim + `<b>Nistatin</b> oral süspansiyon (oral kandidiyazis):<br>` + (bebek
+                ? '<b>Günde 4 kez 200.000 ünite (2 mL)</b>; dozun yarısı ağzın her iki yanına. 7-14 gün.'
+                : '<b>Günde 4 kez 400.000-600.000 ünite (4-6 mL)</b>; ağızda birkaç dakika çalkalanıp yutulur. Belirtiler geçtikten sonra en az 48 saat sürdürülür. 7-14 gün.'),
+                'Hesaplama: Yaşa bağlı sabit doz (100.000 ünite/mL süspansiyon).', '');
+            ozetYaz([{ etiket: 'Nistatin', deger: ml, birim: 'mL/doz', aciklama: 'günde 4 kez' }],
+                { baslik: ['Preparat', 'Doz başına'], satir: [['100.000 Ü/mL oral süspansiyon', ml + ' mL']] },
+                '<p class="soluk not">Kullanımdan sonra 30 dakika yeme içme yok. Süspansiyon şeker içerir.</p>', 'Süre: 7-14 gün');
+            break;
+        case 'asiklovir-phgs':
+            if (yas < 18) {
+                var a1 = kgDoz(20, 800);
+                showResult(kim + `<b>Asiklovir</b> (primer herpetik gingivostomatit):<br><b>Günde 4 kez ${a1} mg/doz, 5-7 gün</b> (maksimum tek doz 800 mg).` + fdaNot,
+                    `Hesaplama:<br>${kg}kg * 20mg/kg/doz = ${a1}mg (maksimum 800mg/doz)`,
+                    rx('Asiklovir', [[a1, a1, 'günde 4 kez', 800]], yas), 'Süre: 5-7 gün; ilk belirtide başlanır');
+            } else {
+                showResult(kim + `<b>Asiklovir</b> (primer herpetik gingivostomatit):<br><b>Günde 3 kez 400 mg, 5-10 gün</b>.` + fdaNot,
+                    'Hesaplama: Yetişkin dozu kullanılmıştır', rx('Asiklovir', [[400, 400, 'günde 3 kez', 400]], yas), 'Süre: 5-10 gün; ilk belirtide başlanır');
+            }
+            break;
+        case 'asiklovir-hl':
+            if (yas < 12) {
+                var a2 = kgDoz(20, 400);
+                showResult(kim + `<b>Asiklovir</b> (herpes labialis):<br><b>Günde 4 kez ${a2} mg/doz, 7-10 gün ya da iyileşene kadar</b> (maksimum tek doz 400 mg).` + fdaNot,
+                    `Hesaplama:<br>${kg}kg * 20mg/kg/doz = ${a2}mg (maksimum 400mg/doz)`,
+                    rx('Asiklovir', [[a2, a2, 'günde 4 kez', 400]], yas), 'Süre: 7-10 gün; ilk belirtide başlanır');
+            } else {
+                showResult(kim + `<b>Asiklovir</b> (herpes labialis):<br><b>Günde 3 kez 400 mg, 5-10 gün ya da iyileşene kadar</b>.` + fdaNot,
+                    'Hesaplama: Yaşa bağlı sabit doz (>=12).', rx('Asiklovir', [[400, 400, 'günde 3 kez', 400]], yas), 'Süre: 5-10 gün; ilk belirtide başlanır');
+            }
+            break;
+        case 'valasiklovir-phgs':
+            if (yas >= 0.25 && yas < 12) {
+                var v1 = kgDoz(20, 1000);
+                showResult(kim + `<b>Valasiklovir</b> (primer herpetik gingivostomatit):<br><b>12 saatte bir ${v1} mg/doz, 5-7 gün</b> (maksimum tek doz 1000 mg).` + fdaNot,
+                    `Hesaplama:<br>${kg}kg * 20mg/kg/doz = ${v1}mg (maksimum 1000mg/doz)`,
+                    rx('Valasiklovir', [[v1, v1, '12 saatte bir', 1000]], yas), 'Süre: 5-7 gün; ilk belirtide başlanır');
+            } else if (yas >= 18) {
+                showResult(kim + `<b>Valasiklovir</b> (primer herpetik gingivostomatit):<br><b>Günde 2 kez 1000 mg, 7-10 gün</b>.` + fdaNot,
+                    'Hesaplama: Yetişkin dozu kullanılmıştır', rx('Valasiklovir', [[1000, 1000, 'günde 2 kez', 1000]], yas), 'Süre: 7-10 gün; ilk belirtide başlanır');
+            } else yok();
+            break;
+        case 'valasiklovir-hl':
+            if (yas >= 3 && yas < 12) {
+                var v2 = kgDoz(20, 1000);
+                showResult(kim + `<b>Valasiklovir</b> (herpes labialis):<br><b>12 saatte bir ${v2} mg/doz, 5-7 gün</b> (maksimum tek doz 1000 mg).
+                    <br><i class="uyari-metin">Not: bu yaş grubunda FDA onaylı değildir (AAPD).</i>`,
+                    `Hesaplama:<br>${kg}kg * 20mg/kg/doz = ${v2}mg (maksimum 1000mg/doz)`,
+                    rx('Valasiklovir', [[v2, v2, '12 saatte bir', 1000]], yas), 'Süre: 5-7 gün; ilk belirtide başlanır');
+            } else if (yas >= 12) {
+                showResult(kim + `<b>Valasiklovir</b> (herpes labialis):<br><b>12 saatte bir 2000 mg, yalnız 1 gün</b> (en fazla 2 doz).`,
+                    'Hesaplama: Yaşa bağlı sabit doz (>=12).', rx('Valasiklovir', [[2000, 2000, '12 saatte bir', 2000]], yas), 'Yalnız 1 gün, en fazla 2 doz; ilk belirtide başlanır');
+            } else yok();
+            break;
+    }
+}
+
+// Acil ilaçlar: AAPD, Management of Medical Emergencies 2026 (s. 692-693). Yalnız kiloya göre hesaplanan ilaçlar.
+function doEmergCalc() {
+    if (isBlank('idWeightNum')) { showResult('lütfen kilo bilgisini giriniz.', ''); return; }
+    var kg = +document.getElementById('idWeightNum').value;
+    var cocuk = document.getElementById('idEmergAge').value === 'cocuk';
+    var s2 = function (x) { return String(+x.toFixed(2)).replace('.', ','); };   // trSayi tek ondalığa yuvarlar; burada 0,01 mg önemli
+    var doz = function (mgkg, cap) { return Math.min(kg * mgkg, cap); };
+    var epi = doz(0.01, cocuk ? 0.3 : 0.5), flu = doz(0.01, 0.2), fluTop = Math.min(kg * 0.05, 1), nal = doz(0.1, 2);
+    var dzLo = doz(0.15, 10), dzHi = doz(0.2, 10), mid = doz(0.2, 10);
+    var dz = dzLo === dzHi ? s2(dzLo) : s2(dzLo) + '–' + s2(dzHi);
+    showResult(`<b>${kg}</b> kg hasta için acil ilaç dozları:` +
+        `<br><b>Epinefrin (1 mg/mL) ${s2(epi)} mg IM</b> (uyluk orta-dış yan). Yanıt yoksa 5 dakikada bir, toplam 3 enjeksiyon.` +
+        `<br><b>Flumazenil ${s2(flu)} mg IV</b>. 1 dakika arayla yinelenebilir; toplam en çok ${s2(fluTop)} mg.` +
+        `<br><b>Nalokson ${s2(nal)} mg IV, IM ya da SC</b>. Yinelenebilir; toplam en çok 10 mg.` +
+        `<br><b>Diazepam (5 mg/mL) ${dz} mg IV</b>. Bir kez yinelenebilir.` +
+        `<br><b>Midazolam ${s2(mid)} mg IM, intranazal ya da IV</b>.`,
+        `Hesaplama:<br>${kg}kg * 0,01mg/kg = epinefrin (en çok ${cocuk ? '0,3' : '0,5'}mg)<br>${kg}kg * 0,01mg/kg = flumazenil (en çok 0,2mg; toplam 0,05mg/kg ya da 1mg)` +
+        `<br>${kg}kg * 0,1mg/kg = nalokson (en çok 2mg)<br>${kg}kg * 0,15-0,2mg/kg = diazepam (en çok 10mg)<br>${kg}kg * 0,2mg/kg = midazolam (en çok 10mg)`);
+    ozetYaz([{ etiket: 'Anafilaksi: epinefrin 1 mg/mL', deger: s2(epi), birim: 'mg IM', aciklama: '= ' + s2(epi) + ' mL' }],
+        { baslik: ['Durum', 'İlaç', 'Doz'], satir: [
+            ['Astım atağı', 'Salbutamol inhaler', '4-8 puf'],
+            ['Astım atağı, yanıt yok', 'Epinefrin 1 mg/mL IM', s2(epi) + ' mg'],
+            ['Benzodiazepin doz aşımı', 'Flumazenil IV', s2(flu) + ' mg'],
+            ['Opioid doz aşımı', 'Nalokson IV/IM/SC', s2(nal) + ' mg'],
+            ['Status epileptikus', 'Diazepam 5 mg/mL IV', dz + ' mg'],
+            ['Status epileptikus', 'Midazolam IM/IN/IV', s2(mid) + ' mg']] },
+        '<p class="soluk not">Salbutamol 20 dakikada bir, 2 doz daha yinelenir. Astımda epinefrin 5-15 dakikada bir, en çok 3 kez. Hafif alerjide difenhidramin, üretici talimatına göre ağızdan. Anafilakside 112 aranır.</p>',
+        'Uyluk orta-dış yan. Yanıt yoksa 5 dakikada bir, toplam 3 enjeksiyon');
+}
+
+// Kreatinin klirensi: Cockcroft-Gault (Nephron 1976;16:31-41). Yalnız erişkin; çocukta geçerli değil.
+function doCrClCalc() {
+    var yas = +document.getElementById('idAgeNum').value, kg = +document.getElementById('idWeightNum').value, kr = +document.getElementById('idCr').value;
+    if (!yas || !kg || !kr) { showResult('lütfen yaş, kilo ve serum kreatinin değerini giriniz.', ''); return; }
+    if (yas < 18) { showResult('Cockcroft-Gault formülü 18 yaş altında geçerli değildir.', ''); return; }
+    var kadin = document.getElementById('idSex').value === 'k';
+    var krkl = Math.round((140 - yas) * kg / (72 * kr) * (kadin ? 0.85 : 1));
+    showResult(`Tahmini kreatinin klirensi: <b>${krkl} mL/dakika</b>`,
+        `Hesaplama (Cockcroft-Gault):<br>(140 - ${yas}) * ${kg}kg / (72 * ${String(kr).replace('.', ',')}mg/dL)${kadin ? ' * 0,85 (kadın)' : ''} = ${krkl} mL/dakika`);
+    ozetYaz([{ etiket: 'Tahmini KrKl', deger: krkl, birim: 'mL/dakika', aciklama: 'Cockcroft-Gault' }], null,
+        '<p class="soluk not">Tahmindir. Gerçek ağırlıkla hesaplanır; obez hastada ve kreatinin hızla değişirken yanıltır.</p>');
 }
