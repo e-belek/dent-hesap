@@ -45,12 +45,20 @@ h1 { font-size: clamp(28px, 5vw, 36px); }
 .arac p { margin: 6px 0 0; font-size: 14px; }
 
 @media (max-width: 720px) { .iki { grid-template-columns: 1fr; } main { padding: 24px 16px 32px; } }
-/* telefonda hesaplayici baglantilari kaydirmali tek satir degil: seridin altinda ayri satir, hepsi gorunur */
-@media (max-width: 720px) {
+/* baglantilar tek satira sigmazsa seridin altinda ikinci satira iner: kaydirmali, yarisi gizli satir yok */
+.menu-dugme { display: none; }
+@media (max-width: 1320px) {
   .serit { flex-wrap: wrap; height: auto; padding: 8px 16px; row-gap: 6px; }
   .serit .site { margin-right: auto; }
-  .serit nav { order: 1; flex: none; width: 100%; flex-wrap: wrap; overflow: visible; }
-  .serit nav a { font-size: 14px; padding: 6px 9px; border: 2px solid var(--cizgi); }
+  .serit nav { order: 2; flex: none; width: 100%; flex-wrap: wrap; overflow: visible; }
+}
+/* telefonda dokuz baglanti bes satir tutuyordu: tek dugmenin altinda acilir */
+@media (max-width: 720px) {
+  .menu-dugme { display: flex; justify-content: space-between; align-items: center; order: 1; width: 100%; min-height: 44px; padding: 0 12px; font: 800 15px var(--f);
+    background: var(--panel); color: var(--yazi); border: 2px solid var(--cizgi); border-radius: var(--r-kucuk); cursor: pointer; }
+  .menu-dugme::after { content: "▾"; } .menu-dugme[aria-expanded="true"]::after { content: "▴"; }
+  .serit nav { display: none; } .serit.acik nav { display: flex; }
+  .serit nav a { font-size: 14px; padding: 9px 10px; border: 2px solid var(--cizgi); }
 }
 .sabit { max-width: 70ch; margin-bottom: var(--b4, 24px); }
 .sabit td:first-child { font-weight: 600; width: 38%; }
@@ -72,3 +80,23 @@ main > h2 { margin-top: 40px; }
 .sabit table { table-layout: fixed; }
 .sabit td, .sabit th { white-space: normal; overflow-wrap: break-word; }
 @media (max-width: 720px) { .sabit.dort td, .sabit.dort th { padding-left: 6px; padding-right: 6px; font-size: var(--k2); } }
+/* ilac adi dugmesi: genis ekranda duz yazi gibi durur, telefonda acilir baslik */
+.sabit td button { all: unset; box-sizing: border-box; }
+.sabit td button:focus-visible { outline: 2px solid var(--yazi); outline-offset: 2px; }
+/* ilaca atlama sirasi */
+.atla { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+.atla a { font: 600 var(--k2) var(--f); padding: 6px 10px; border: 2px solid var(--cizgi); border-radius: 99px; text-decoration: none; color: var(--yazi); background: var(--panel); }
+.sabit tr { scroll-margin-top: 12px; } .sabit tr:target td:first-child { text-decoration: underline 3px var(--kimlik); text-underline-offset: 4px; }
+/* telefonda uc-dort sutunlu tablo: her ilac alt alta bir kart; dar sutunlar sayfayi cok uzatiyordu */
+@media (max-width: 720px) {
+  .sabit:is(.uc, .dort) :is(table, tbody, tr, td) { display: block; width: auto !important; }
+  .sabit:is(.uc, .dort) tr:first-child { display: none; }
+  .sabit:is(.uc, .dort) tr { border-bottom: 2px solid var(--cizgi); }
+  .sabit:is(.uc, .dort) td { padding: 2px 0 8px; border: 0; font-size: var(--k3); text-align: left; }
+  .sabit:is(.uc, .dort) td:first-child { padding: 0; }
+  /* her ilac basinca acilir: kapaliyken yalniz adi gorunur */
+  .sabit:is(.uc, .dort) tr:not(.acik) td:not(:first-child), .atla { display: none; }
+  .sabit td button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; cursor: pointer; font-size: 18px; font-weight: 800; }
+  .sabit td button::after { content: "▾"; } .sabit td button[aria-expanded="true"]::after { content: "▴"; }
+  .sabit:is(.uc, .dort) td[data-b]::before { content: attr(data-b); display: block; font: 500 var(--k1) var(--f-mono); color: var(--soluk); }
+}

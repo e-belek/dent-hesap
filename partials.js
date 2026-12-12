@@ -7,10 +7,23 @@
   }).join('');
   document.currentScript.insertAdjacentHTML('beforebegin',
     '<header class="serit"><a class="ev" href="/" aria-label="Ana sayfa">eb</a><a class="site" href="./index.html">dent-hesap</a>' +
+    '<button class="menu-dugme" aria-expanded="false" onclick="this.setAttribute(\'aria-expanded\', this.parentNode.classList.toggle(\'acik\'))">' +
+    ((sayfalar.filter(function (s) { return s[0] === burasi; })[0] || [])[1] || 'Hesaplayıcılar') + '</button>' +
     '<nav aria-label="Hesaplayıcılar">' + baglar + '</nav><button class="tema-dugme" onclick="tema()">tema</button></header>');
   document.addEventListener('DOMContentLoaded', function () {
-    var secili = document.querySelector('.serit [aria-current]');   // dar ekranda bulunulan sayfa gorunsun
-    if (secili) secili.scrollIntoView({ inline: 'center', block: 'nearest' });
+    // telefonda ondalik klavye
+    document.querySelectorAll('input[type=number]').forEach(function (e) { e.inputMode = 'decimal'; });
+    // uzun ilac tablolari: genis ekranda ustte ilaca atlayan sira; telefonda her ilac basinca acilan baslik
+    document.querySelectorAll('.sabit:is(.uc, .dort) table').forEach(function (t, k) {
+      var bas = [].map.call(t.rows[0].cells, function (c) { return c.textContent; }), atla = '';
+      [].slice.call(t.rows, 1).forEach(function (r, i) {
+        var ad = r.cells[0].textContent;
+        r.id = 'ilac-' + k + '-' + i; atla += '<a href="#' + r.id + '">' + ad + '</a>';
+        r.cells[0].innerHTML = '<button type="button" aria-expanded="false" onclick="this.setAttribute(\'aria-expanded\', this.closest(\'tr\').classList.toggle(\'acik\'))">' + ad + '</button>';
+        [].slice.call(r.cells, 1).forEach(function (c, j) { c.dataset.b = bas[j + 1]; });
+      });
+      t.insertAdjacentHTML('beforebegin', '<nav class="atla" aria-label="İlaçlar">' + atla + '</nav>');
+    });
     // sayi alaninda Enter = Hesapla
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && e.target.matches('.form input')) document.querySelector('.form .dugme').click();
