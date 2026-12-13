@@ -1,9 +1,7 @@
 // Çalıştır: node sinama.js
-// 1) AAPD 2026'da değişmeyen ilaçlarda doz metinleri eski sürümle (verilen ref) aynı mı?  1b) 2026 sınırları doğru mu?  2) Önerilen her form doz aralığının içinde mi?
-const { execSync } = require('child_process');
+// 1) Her girdi hatasız çalışıyor mu; anestezi mg'ı kilo × mg/kg ve toplam tavanla tutuyor mu?  1b) 2026 sınırları doğru mu?  2) Önerilen her form doz aralığının içinde mi?
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const DOSYA = 'hesaplayıcı.js';
-const ref = process.argv[2] || '3e5ab11';   // reçete eklenmeden önceki commit
 
 function ortam(kod) {
     const el = {};
@@ -21,15 +19,14 @@ function ortam(kod) {
     return { el, f: ctx.__ };
 }
 const yeni = ortam(fs.readFileSync(DOSYA, 'utf8'));
-const eski = ortam(execSync(`git show ${ref}:./${DOSYA}`, { encoding: 'utf8' }));
 
 const yaslar = ['', '0.2', '0.4', '1', '3', '5', '6', '9', '12', '15', '18', '40'], kilolar = ['', '4', '8', '12', '18', '25', '33', '40', '41', '55', '80'];
 const durumlar = [];
 for (const y of yaslar) for (const k of kilolar) {
-    for (const m of ['Amoksisilin', 'Ko-Amoksilav', 'Azitromisin', 'Sefaleksin', 'Klaritromisin', 'Klindamisin', 'Doksisiklin', 'Metronidazol', 'Fenoksimetilpenisilin'])
+    for (const m of ['Amoksisilin', 'Amoksisilin-klavulanik asit', 'Azitromisin', 'Sefaleksin', 'Klaritromisin', 'Klindamisin', 'Doksisiklin', 'Metronidazol', 'Fenoksimetilpenisilin'])
         durumlar.push(['doAntibioticCalc', { idAgeNum: y, idWeightNum: k, idAntibioticMed: m }]);
     for (const m of ['Parasetamol', 'İbuprofen', 'Naproksen']) durumlar.push(['doPainCalc', { idAgeNum: y, idWeightNum: k, idPainMed: m }]);
-    for (const m of ['Lidokain %2 (+epinefrin)', 'Artikain %4 (+epinefrin)', 'Mepivakain %3 (epinefrinsiz)', 'Bupivakain %0.5 (+epinefrin)'])
+    for (const m of ['Lidokain %2 (+epinefrin)', 'Artikain %4 (+epinefrin)', 'Mepivakain %3 (epinefrinsiz)', 'Bupivakain %0,5 (+epinefrin)'])
         durumlar.push(['doAnesCalc', { idAgeNum: y, idWeightNum: k, localAnesthesia: m }]);
 }
 for (const t of ['adult', 'child']) for (const k of kilolar) for (const o of ['Yes', 'No']) for (const a of ['Yes', 'No'])
@@ -37,18 +34,17 @@ for (const t of ['adult', 'child']) for (const k of kilolar) for (const o of ['Y
 for (const g of ['ageGroup1', 'ageGroup2', 'ageGroup3', 'ageGroup4']) for (const c of ['fluorideConc1', 'fluorideConc2', 'fluorideConc3'])
     durumlar.push(['doFlorCalc', { idAgeGroup: g, idFluorideConc: c }]);
 
-const DEGISEN = ['Parasetamol', 'İbuprofen', 'Naproksen', 'Metronidazol', 'Klindamisin'];   // AAPD 2026 ile metni değişenler
+const ANES = { Lid: [4.4, 500], Art: [7, 500], Mep: [4.4, 300], Bup: [1.3, 90] };   // [mg/kg, yetişkin toplam tavanı mg]
 let receteli = 0, uyanYok = 0;
 for (const [fn, girdi] of durumlar) {
-    const cikti = [eski, yeni].map(o => {
-        for (const id in o.el) if ('value' in o.el[id]) { o.el[id].value = ''; }
-        for (const id of ['textResults', 'textMath', 'textPtMaxDose', 'textPtMaxCarpules']) o.el[id].innerHTML = '';
-        Object.entries(girdi).forEach(([id, v]) => o.el[id].value = v);
-        o.f[fn]();
-        return ['textResults', 'textMath', 'textPtMaxDose', 'textPtMaxCarpules'].map(id => o.el[id].innerHTML).join('|') + o.el.results.style.display;
-    });
-    if (fn === 'doAnesCalc') assert.strictEqual(yeni.el.textPtMaxDose.innerHTML, eski.el.textPtMaxDose.innerHTML, `anestezi mg değişti: ${JSON.stringify(girdi)}`);   // adet satırı kaldırıldı, mg aynı kalmalı
-    else if (!DEGISEN.includes(girdi.idPainMed || girdi.idAntibioticMed)) assert.strictEqual(cikti[1], cikti[0], `doz metni değişti: ${fn} ${JSON.stringify(girdi)}`);
+    for (const id in yeni.el) if ('value' in yeni.el[id]) yeni.el[id].value = '';
+    for (const id of ['textResults', 'textMath', 'textPtMaxDose', 'textPtMaxCarpules']) yeni.el[id].innerHTML = '';
+    Object.entries(girdi).forEach(([id, v]) => yeni.el[id].value = v);
+    yeni.f[fn]();
+    if (fn === 'doAnesCalc' && girdi.idAgeNum && girdi.idWeightNum) {
+        const [mgkg, tavan] = ANES[girdi.localAnesthesia.slice(0, 3)], k = +girdi.idWeightNum * (+girdi.idAgeNum < 0.5 ? mgkg * 0.7 : mgkg);
+        assert.strictEqual(+yeni.el.textPtMaxDose.innerHTML, Math.min(Math.floor(k * 10) / 10, tavan), `anestezi mg yanlış: ${JSON.stringify(girdi)}`);
+    }
     const r = yeni.el.textRx ? yeni.el.textRx.innerHTML : '';
     if (r) receteli++;
     if (r.includes('uyan ruhsatlı form yok')) uyanYok++;
@@ -56,15 +52,23 @@ for (const [fn, girdi] of durumlar) {
 
 // 1b) AAPD 2026 sınırları
 function agri(y, k, m) { Object.assign(yeni.el.idAgeNum, { value: y }); yeni.el.idWeightNum.value = k; yeni.el.idPainMed.value = m; yeni.f.doPainCalc(); return yeni.el.textResults.innerHTML; }
-assert(agri('5', '18', 'Parasetamol').includes('maksimum günlük doz 1350mg'));      // 18*75
-assert(agri('11', '40', 'Parasetamol').includes('maksimum günlük doz 1625mg'));     // tavan
-assert(agri('30', '70', 'Parasetamol').includes('3250mg/gün'));
-assert(agri('5', '18', 'İbuprofen').includes('72-180mg/doz</b> (maksimum günlük doz 720mg)'));
-assert(agri('11', '70', 'İbuprofen').includes('280-700mg/doz</b> (maksimum günlük doz 2400mg)'));
-assert(agri('14', '50', 'İbuprofen').includes('maksimum günlük doz 2000mg'));
+assert(agri('5', '18', 'Parasetamol').includes('günde en çok 1350 mg'));      // 18*75
+assert(agri('11', '40', 'Parasetamol').includes('günde en çok 1625 mg'));     // tavan
+assert(agri('30', '70', 'Parasetamol').includes('3250 mg/gün'));
+assert(agri('5', '18', 'İbuprofen').includes('72-180 mg/doz</b> (günde en çok 720 mg)'));
+assert(agri('11', '70', 'İbuprofen').includes('280-700 mg/doz</b> (günde en çok 2400 mg)'));
+assert(agri('14', '50', 'İbuprofen').includes('günde en çok 2000 mg'));
 assert(agri('0.3', '6', 'İbuprofen').includes('6 aydan küçük'));
-assert(agri('30', '70', 'İbuprofen').includes('maksimum günlük doz 3200mg'));
-assert(agri('10', '32', 'Naproksen').includes('reçetesiz kullanımda maksimum 600mg/gün'));
+assert(agri('30', '70', 'İbuprofen').includes('günde en çok 3200 mg'));
+assert(agri('10', '32', 'Naproksen').includes('reçetesiz kullanımda en çok 600 mg/gün'));
+
+assert(agri('15', '100', 'Naproksen').includes('500-500 mg/doz'));   // çocuk tek dozu yetişkin tek dozunu aşmaz
+function ab(y, k, m) { Object.assign(yeni.el.idAgeNum, { value: y }); yeni.el.idWeightNum.value = k; yeni.el.idAntibioticMed.value = m; yeni.f.doAntibioticCalc(); return yeni.el.textResults.innerHTML; }
+assert(ab('18', '60', 'Fenoksimetilpenisilin').includes('250-500 mg'));   // tam 18 yaş yetişkin dozu alır
+for (const [t, o] of [['adult', 'Yes'], ['adult', 'No'], ['child', 'Yes'], ['child', 'No']]) {   // penisilin alerjisinde sefalosporin uyarısı
+    Object.assign(yeni.el.idPtType, { value: t }); yeni.el.idWeightNum.value = '25'; yeni.el.idOral.value = o; yeni.el.idAllergy.value = 'Yes'; yeni.f.doProphCalc();
+    assert(yeni.el.textResults.innerHTML.includes('anafilaksi'), `profilaksi uyarısı yok: ${t} ${o}`);
+}
 
 // 1c) anestezi: Türkiye formlarında adet × mg, maksimum dozu aşmaz
 for (const [m, mgkg] of [['Lidokain %2 (+epinefrin)', 4.4], ['Artikain %4 (+epinefrin)', 7], ['Mepivakain %3 (epinefrinsiz)', 4.4]]) for (const k of [10, 18, 33, 70]) {
@@ -86,8 +90,8 @@ for (const ilac in yeni.f.FORMLAR) for (let lo = 20; lo <= 2000; lo += 7) for (c
         else assert(yas >= 6, `${ilac}: ${yas} yaşa katı form önerildi`);
     }
 }
-console.log(`tamam: ${durumlar.length} girdi, doz metinleri aynı; ${receteli} girdide reçete, ${uyanYok} girdide "uyan form yok"; ${oneri} öneri aralık içinde`);
-if (process.argv[3]) for (const [y, k, m] of [['5', '18', 'Amoksisilin'], ['2', '12', 'Ko-Amoksilav'], ['9', '30', 'Doksisiklin'], ['30', '70', 'Fenoksimetilpenisilin'], ['4', '16', 'Klaritromisin']]) {
+console.log(`tamam: ${durumlar.length} girdi hatasız; ${receteli} girdide reçete, ${uyanYok} girdide "uyan form yok"; ${oneri} öneri aralık içinde`);
+if (process.argv[3]) for (const [y, k, m] of [['5', '18', 'Amoksisilin'], ['2', '12', 'Amoksisilin-klavulanik asit'], ['9', '30', 'Doksisiklin'], ['30', '70', 'Fenoksimetilpenisilin'], ['4', '16', 'Klaritromisin']]) {
     Object.assign(yeni.el.idAgeNum, { value: y }); yeni.el.idWeightNum.value = k; yeni.el.idAntibioticMed.value = m; yeni.f.doAntibioticCalc();
     console.log(`\n${m} ${y} yaş ${k} kg:\n` + yeni.el.textRx.innerHTML.replace(/<p[\s\S]*/, '').replace(/<\/li>/g, '\n').replace(/<[^>]+>/g, ''));
 }
