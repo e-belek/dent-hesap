@@ -85,7 +85,7 @@ main > h2 { margin-top: 40px; }
 .sabit td button:focus-visible { outline: 2px solid var(--yazi); outline-offset: 2px; }
 /* ilaca atlama sirasi */
 .atla { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
-.atla a { font: 600 var(--k2) var(--f); padding: 6px 10px; border: 2px solid var(--cizgi); border-radius: 99px; text-decoration: none; color: var(--yazi); background: var(--panel); }
+.atla a { white-space: nowrap; font: 600 var(--k2) var(--f); padding: 6px 10px; border: 2px solid var(--cizgi); border-radius: 99px; text-decoration: none; color: var(--yazi); background: var(--panel); }
 .sabit tr { scroll-margin-top: 12px; } .sabit tr:target td:first-child { text-decoration: underline 3px var(--kimlik); text-underline-offset: 4px; }
 /* telefonda uc-dort sutunlu tablo: her ilac alt alta bir kart; dar sutunlar sayfayi cok uzatiyordu */
 @media (max-width: 720px) {
@@ -100,3 +100,6 @@ main > h2 { margin-top: 40px; }
   .sabit td button::after { content: "▾"; } .sabit td button[aria-expanded="true"]::after { content: "▴"; }
   .sabit:is(.uc, .dort) td[data-b]::before { content: attr(data-b); display: block; font: 500 var(--k1) var(--f-mono); color: var(--soluk); }
 }
+/* dugme yazisi tek satir: uzun secenek adi dar ekranda kuculur, kirilmaz */
+.secim button { white-space: nowrap; max-width: 100%; }
+@media (max-width: 420px) { .secim button { font-size: clamp(11px, 3.4vw, 14px); padding-inline: 8px; letter-spacing: -0.01em; } }
