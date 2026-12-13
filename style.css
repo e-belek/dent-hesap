@@ -103,3 +103,8 @@ main > h2 { margin-top: 40px; }
 /* dugme yazisi tek satir: uzun secenek adi dar ekranda kuculur, kirilmaz */
 .secim button { white-space: nowrap; max-width: 100%; }
 @media (max-width: 420px) { .secim button { font-size: clamp(11px, 3.4vw, 14px); padding-inline: 8px; letter-spacing: -0.01em; } }
+/* acilan menu ve ilac satiri yumusak belirir; hareket azaltma aciksa gecis yok */
+@media (prefers-reduced-motion: no-preference) {
+  .serit.acik nav, .sabit tr.acik td:not(:first-child) { animation: belir .18s ease-out; }
+  @keyframes belir { from { opacity: 0; transform: translateY(-6px); } }
+}

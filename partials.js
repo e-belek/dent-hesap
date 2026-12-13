@@ -11,6 +11,15 @@
     ((sayfalar.filter(function (s) { return s[0] === burasi; })[0] || [])[1] || 'Hesaplayıcılar') + '</button>' +
     '<nav aria-label="Hesaplayıcılar">' + baglar + '</nav><button class="tema-dugme" onclick="tema()">tema</button></header>');
   document.addEventListener('DOMContentLoaded', function () {
+    // eksik bilgiyle Hesapla: bos kutular kisa sarsilir (uyari yazisina ek, yerine degil)
+    document.addEventListener('click', function (e) {
+      var s = document.getElementById('results');
+      if (!e.target.matches('.form .dugme') || !s || !/giriniz/.test(s.textContent) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      document.querySelectorAll('.form input[type=number]').forEach(function (k) {
+        if (!k.value && !/isteğe/.test(k.labels[0] ? k.labels[0].textContent : ''))
+          k.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], 300);
+      });
+    });
     // telefonda ondalik klavye
     document.querySelectorAll('input[type=number]').forEach(function (e) { e.inputMode = 'decimal'; });
     // uzun ilac tablolari: genis ekranda ustte ilaca atlayan sira; telefonda her ilac basinca acilan baslik
