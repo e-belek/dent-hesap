@@ -41,6 +41,6 @@
     var sonuc = document.getElementById('results');
     if (sonuc) new MutationObserver(function () { sonuc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }).observe(sonuc, { childList: true, subtree: true, characterData: true, attributes: true });
     // ponytail: yil elle yazili; yilda bir degisir
-    document.body.insertAdjacentHTML('beforeend', '<footer class="altbilgi">© 2026 dent-hesap</footer>');
+    document.body.insertAdjacentHTML('beforeend', '<footer class="altbilgi">© 2026 dent-hesap. <a href="/hakkinda/">Hakkında</a></footer>');
   });
 })();
