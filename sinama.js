@@ -90,6 +90,41 @@ for (const ilac in yeni.f.FORMLAR) for (let lo = 20; lo <= 2000; lo += 7) for (c
         else assert(yas >= 6, `${ilac}: ${yas} yaşa katı form önerildi`);
     }
 }
+// 3) baskı rehberi kodla tutuyor mu: rehberdeki her doz (sayı + birim: mg/kg, mg, g, ünite, mL, puf), data-kod ile bağlı
+// kod bölümünde aynı biçimde (ör. "20-40 mg/kg") ya da çarpan/sabit olarak (ör. "* 20", "500)") geçmeli.
+// Kodda doz değişip rehber güncellenmezse burada yakalanır. Birimsiz sayılar (saat, gün, yaş) denetlenmez.
+const kaynak = fs.readFileSync(DOSYA, 'utf8');
+function kodBolumu(anahtar) {
+    let t = '';
+    for (const a of anahtar.split('|')) {
+        let i = -1, bulundu = false;
+        while ((i = kaynak.indexOf(a, i + 1)) >= 0) {
+            bulundu = true;
+            const r = kaynak.slice(i + a.length), son = r.search(/\n\s*(function |case '|const )|\n}/);
+            t += r.slice(0, son < 0 ? undefined : son) + '\n';
+        }
+        assert(bulundu, `rehber: "${a}" kodda yok`);
+    }
+    return t;
+}
+const kalip = x => x.replace(/\./g, '\\.?').replace(',', '[.,]');   // 0,25 = 0.25; 200.000 = 200000
+let rehberDoz = 0;
+for (const f of fs.readdirSync('.').filter(f => f.endsWith('.html'))) {
+    for (const [, kod, ic] of fs.readFileSync(f, 'utf8').matchAll(/<tr data-kod="([^"]+)">([\s\S]*?)<\/tr>/g)) {
+        const b = kodBolumu(kod), metin = ic.split(/<td>/).slice(2).join(' ').replace(/<[^>]+>/g, ' ');   // ilk hücre (ilaç ya da durum adı) sayılmaz
+        for (const [s, lo, hi, u] of metin.matchAll(/(\d+(?:[.,]\d+)*)(?:\s*–\s*(\d+(?:[.,]\d+)*))?\s*(mg\/kg|mg|g(?![\wçğıöşü])|ünite|mL|puf)/g)) {
+            rehberDoz++;
+            const L = kalip(lo), H = hi && kalip(hi);
+            const tutar = new RegExp(L + (hi ? '\\s*[-–]\\s*' + H : '') + '\\s*' + u.replace('/', '\\/')).test(b)
+                || (u === 'g' && new RegExp('\\b' + Math.round(+lo.replace(',', '.') * 1000) + '\\b').test(b))             // 2 g = 2000
+                || (u === 'mg/kg' && new RegExp('\\*\\s*' + L + '\\b').test(b) && (!hi || new RegExp('\\*\\s*' + H + '\\b').test(b)))   // kilo * 20
+                || (u === 'mg/kg' && !hi && new RegExp('=\\s*' + L + ';').test(b))                                         // maxDose = 4.4;
+                || (u === 'mg' && !hi && new RegExp('[(,\\[ :\'"]' + L + '[)\\],}\'" ]').test(b));                       // capped(x, 500), TAVAN: 90
+            assert(tutar, `${f}: rehberdeki "${s}" (${kod}) kodla tutmuyor`);
+        }
+    }
+}
+console.log(`tamam: baskı rehberinde ${rehberDoz} doz kodla tutuyor`);
 console.log(`tamam: ${durumlar.length} girdi hatasız; ${receteli} girdide reçete, ${uyanYok} girdide "uyan form yok"; ${oneri} öneri aralık içinde`);
 if (process.argv[3]) for (const [y, k, m] of [['5', '18', 'Amoksisilin'], ['2', '12', 'Amoksisilin-klavulanik asit'], ['9', '30', 'Doksisiklin'], ['30', '70', 'Fenoksimetilpenisilin'], ['4', '16', 'Klaritromisin']]) {
     Object.assign(yeni.el.idAgeNum, { value: y }); yeni.el.idWeightNum.value = k; yeni.el.idAntibioticMed.value = m; yeni.f.doAntibioticCalc();

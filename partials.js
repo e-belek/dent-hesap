@@ -40,6 +40,20 @@
     // hesaptan sonra sonuc gorunsun (telefonda formun altinda kaliyor); hesap betigine dokunmadan izlenir
     var sonuc = document.getElementById('results');
     if (sonuc) new MutationObserver(function () { sonuc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }).observe(sonuc, { childList: true, subtree: true, characterData: true, attributes: true });
+    // baski: form yerine girilen degerler tek satir; hesap yapilmadiysa satir yok (baslik, aciklama, uyari basilir)
+    addEventListener('beforeprint', function () {
+      var f = document.querySelector('.form'), s = document.getElementById('results');
+      if (!f || !s || s.style.display !== 'block') return;
+      var parca = [];
+      f.querySelectorAll('select, input[type=number]').forEach(function (k) {
+        var v = k.tagName === 'SELECT' ? k.options[k.selectedIndex].text : k.value;
+        var gorunen = k.tagName === 'SELECT' && k.previousElementSibling && k.previousElementSibling.matches('.secim') ? k.previousElementSibling : k;   // secim dugmeli listede select gizli
+        if (v && gorunen.offsetParent !== null) parca.push((k.labels[0] ? k.labels[0].textContent.replace(/,? ?isteğe bağlı/, '').replace(' ()', '').trim() + ': ' : '') + v);
+      });
+      f.insertAdjacentHTML('afterend', '<p class="baski-girdi"></p>');
+      f.nextElementSibling.textContent = parca.join('. ') + '.';
+    });
+    addEventListener('afterprint', function () { document.querySelectorAll('.baski-girdi').forEach(function (p) { p.remove(); }); });
     // ponytail: yil elle yazili; yilda bir degisir
     document.body.insertAdjacentHTML('beforeend', '<footer class="altbilgi">© 2026 dent-hesap. <a href="/hakkinda/">Hakkında</a></footer>');
   });

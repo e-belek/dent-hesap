@@ -88,7 +88,7 @@ main > h2 { margin-top: 40px; }
 .atla a { white-space: nowrap; font: 600 var(--k2) var(--f); padding: 6px 10px; border: 2px solid var(--cizgi); border-radius: 99px; text-decoration: none; color: var(--yazi); background: var(--panel); }
 .sabit tr { scroll-margin-top: 12px; } .sabit tr:target td:first-child { text-decoration: underline 3px var(--kimlik); text-underline-offset: 4px; }
 /* telefonda uc-dort sutunlu tablo: her ilac alt alta bir kart; dar sutunlar sayfayi cok uzatiyordu */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {   /* baskida her zaman tam tablo */
   .sabit:is(.uc, .dort) :is(table, tbody, tr, td) { display: block; width: auto !important; }
   .sabit:is(.uc, .dort) tr:first-child { display: none; }
   .sabit:is(.uc, .dort) tr { border-bottom: 2px solid var(--cizgi); }
@@ -107,4 +107,16 @@ main > h2 { margin-top: 40px; }
 @media (prefers-reduced-motion: no-preference) {
   .serit.acik nav, .sabit tr.acik td:not(:first-child) { animation: belir .18s ease-out; }
   @keyframes belir { from { opacity: 0; transform: translateY(-6px); } }
+}
+
+.baski-rehber { display: none; }   /* yalniz baskida, hesap yapilmadiysa */
+/* baski: form ve ilaca atla seridi basilmaz; girilen degerler partials.js ile tek satir yazilir */
+@media print {
+  .form, .atla { display: none !important; }
+  .baski-rehber { display: block; margin: 20px 0 16px; }
+  main:has(#results[style*="block"]) .baski-rehber { display: none; }   /* hesap yapildiysa sonuc basilir, rehber basilmaz */
+  .iki { display: block; }
+  .baski-girdi { font-weight: 600; margin: 0 0 8px; }
+  .sabit td button { all: unset; display: inline !important; font-weight: 600; }   /* ilac adi: ortak baskidaki dugme gizlemesinden ayri */
+  .sabit td button::after { content: none; }
 }
